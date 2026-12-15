@@ -1,0 +1,16 @@
+name: Founder Repo Check
+description: Check a local checkout for AI coding guardrails without running its scripts
+inputs:
+  minimum:
+    description: Minimum readiness from 0 to 100
+    default: '50'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MINIMUM: ${{ inputs.minimum }}
+      run: |
+        set -euo pipefail
+        [[ "$MINIMUM" =~ ^([0-9]|[1-9][0-9]|100)$ ]] || { echo "Invalid minimum"; exit 2; }
+        node "$GITHUB_ACTION_PATH/bin/check.js" "$GITHUB_WORKSPACE" --share --min "$MINIMUM" | tee -a "$GITHUB_STEP_SUMMARY"

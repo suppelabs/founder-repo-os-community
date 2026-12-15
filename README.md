@@ -1,8 +1,18 @@
-# Founder Repo Kit
+# Founder Repo Check
 
-**Give an AI coding agent a project brief, a test command and a pull request your team can review.**
+![Founder Repo Check — the free health check for AI-built repositories](assets/cover.svg)
 
-Use these nine templates and the local command-line check for free. No account or email signup. Adapt the parts you need and keep your own rules.
+[![Check main](https://github.com/suppelabs/founder-repo-os-community/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/suppelabs/founder-repo-os-community/actions/workflows/check.yml)
+
+**Would your AI assistant run a test that actually exists?** Check the instructions your team relies on before the next pull request. Free, MIT licensed, no signup. The installed scanner works offline and never runs your project's scripts.
+
+```sh
+npx github:suppelabs/founder-repo-os-community
+```
+
+![Example showing a missing smoke script, the package manifest and a manual correction](assets/check.svg)
+
+In our test fixture, a nonexistent script drops readiness from 95 to 49. Check that the replacement covers the intended behavior before editing. A declared script can still fail.
 
 [Try the local check](#check-first) · [See a review example](#keep-the-test-that-actually-runs) · [Choose a setup](#choose-a-setup)
 
@@ -10,7 +20,7 @@ Use these nine templates and the local command-line check for free. No account o
 
 ## Keep the test that actually runs
 
-Imagine your project already has an `AGENTS.md`. A generic setup guide suggests `npm test`, but your team uses `pnpm test:smoke`. Keep the working command. Give the next reviewer a way to see what happened.
+Imagine your project already has an `AGENTS.md`. A generic setup guide suggests a different test command than your team uses. Keep the working command. Give the next reviewer a way to see what happened.
 
 ```diff
  ## Before opening a pull request
@@ -39,13 +49,13 @@ The kit also includes a shared rule file, a review checklist and instructions fo
 
 ## Check first
 
-For the optional command-line check, use Node.js 16 or newer and Git. From the project root, inspect the [CLI source](bin/check.js) and run the check.
+For the optional command-line check, use Node.js 18 or newer and Git. From the project root, inspect the [CLI source](bin/check.js) and run the check.
 
 ```sh
 npx github:suppelabs/founder-repo-os-community
 ```
 
-This downloads the kit and runs its check locally. The check looks at project files and suggests missing pieces. Its score measures setup coverage. A repository with all the right filenames can still have empty instructions, tracked secrets or unprotected branches.
+This downloads the kit and runs its check locally. The check looks at project files and suggests missing pieces. It shows setup coverage and a separate readiness score. A repository with all the right filenames can still have empty instructions, tracked secrets or unprotected branches.
 
 **Before you copy any template**, check your existing files. Look for an equivalent under a different filename or folder. Merge useful lines into your current file. For example, if you have a pull request template in `docs/`, use it instead of creating a second one.
 
@@ -73,14 +83,44 @@ Already have the ZIP? Use `node /path/to/kit/bin/check.js` in place of the npx c
 
 ### Read the result
 
-- **Setup coverage** measures the weighted fraction of selected checks that passed, rounded to 100. Project context carries 25 points before normalization. The check looks for length, test-related language and common placeholders. It cannot verify the accuracy of your commands.
+- **Setup coverage** measures the weighted fraction of selected checks that passed, rounded to 100. Project context carries 25 points before normalization. The check looks for length, test-related language and common placeholders. The scanner compares common npm, pnpm, Yarn and Bun script references with the root package manifest. It skips workspace-wide inference. Scan individual packages separately.
 - **Review required** flags missing context, unknown Git state or a tracked or exposed root .env. Review warnings even when the numeric score is high. A local Git exclusion may come from global rules that teammates do not have.
 - **Automation** supports `--json`, `--no-color`, a target directory and `--min 80`. The threshold applies only to the number. For a strict gate inspect warnings separately. JSON contains your local path. Keep it private.
 - **Scope** excludes Git history, branch protection, secret contents and actual agent behavior. This version changes scoring. Recheck old thresholds before use.
 
 [Walk through an example review](docs/how-founder-repo-os-works.md) · [Try the free scorecard](https://www.founderrepoos.com/scorecard?utm_source=github&utm_medium=readme&utm_campaign=kit)
 
+## Fix one issue, then check again
+
+From a downloaded copy, point the CLI at a separate clean checkout you own. Run this while the target tree is idle.
+
+```sh
+node bin/check.js ../my-app --plan
+node bin/check.js ../my-app --html=review.html --badge=score.svg
+node bin/check.js ../my-app --share
+```
+
+- **Preview** shows the text of missing templates. To add them, replace `--plan` with the printed `--apply=…` argument. The hash binds the target, selected tools and proposed files. Existing files are never replaced. Inspect the result before committing. A filesystem error can leave partial additions. The earlier explicit `init` command still installs directly.
+- **Report** writes new files only. Use fresh filenames each time. HTML can contain script names. Keep it private. Share only the optional totals line or SVG if you choose. Nothing is posted for you.
+- **Coverage** uses 13 weighted checks with all tools selected. 53 additional diagnostics cover scripts, documentation, instructions and review practices. Some do not apply to every repo. They are reported separately. Blocking findings such as contradictory instructions, missing referenced scripts or an exposed root .env cap readiness at 49. Other findings are advisory.
+- **Limits** include English pattern matching, up to 40 Cursor rules, and a 512 KiB read limit per document. Command examples may trigger false positives. A high score cannot certify security.
+
+## Check pull requests
+
+Copy [.github/workflows/check.yml](.github/workflows/check.yml) into your project. Keep the read-only checkout and Node setup. Replace the final two steps with this one, substituting a reviewed full commit SHA from this kit. This prints totals in the job summary. Use a minimum of 0 for observation only.
+
+```yaml
+      - uses: suppelabs/founder-repo-os-community@REPLACE_WITH_REVIEWED_COMMIT_SHA
+        with:
+          minimum: '50'
+```
+
+For a live README badge, substitute your owner, repository and default branch in `![Repo check](https://github.com/OWNER/REPO/actions/workflows/check.yml/badge.svg?branch=main)`. The badge tracks workflow status. The exported SVG is a snapshot.
+
 ## Choose a setup
+
+**Founder Repo Check** includes all diagnostics, standard templates, reports and the PR check for free. **Founder Repo OS** adds guided GitHub setup, project-specific configuration, approved draft PRs and maintained updates during an active subscription. Starter is USD 149/year and Pro is USD 299/year before applicable taxes. Pro adds advanced governance and handoff guidance.
+
 
 | Your situation | Where to start |
 | --- | --- |

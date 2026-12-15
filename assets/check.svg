@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 196" width="1080" height="196" role="img" aria-label="Example. AGENTS.md references a missing script. Compare with package.json, correct the instructions, then recheck.">
+<style>@media (prefers-reduced-motion:no-preference){.phase{animation:lit 9s infinite}.two{animation-delay:3s}.three{animation-delay:6s}@keyframes lit{0%,32%{fill:#23351f;stroke:#d0ff44}35%,100%{fill:#151c19;stroke:#45524c}}}</style>
+<g fill="#151c19" stroke="#45524c"><rect class="phase" x="2" y="2" width="348" height="192" rx="15"/><rect class="phase two" x="366" y="2" width="348" height="192" rx="15"/><rect class="phase three" x="730" y="2" width="348" height="192" rx="15"/></g>
+<g font-family="monospace" font-size="19" fill="#d0ff44"><text x="25" y="45">01 / AGENTS.md</text><text x="389" y="45">02 / package.json</text><text x="753" y="45">03 / Edit and rescan</text>
+<g fill="white" font-size="24"><text x="25" y="101">npm run smoke</text><text x="389" y="101">"test": "node --test"</text><text x="753" y="101">npm test</text></g>
+<g fill="#bfd0c5" font-size="17"><text x="25" y="155">Missing script · 49/100</text><text x="389" y="155">Check the intended suite.</text><text x="753" y="155">Declared script · 95/100</text></g></g></svg>
