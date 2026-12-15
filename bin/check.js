@@ -6,32 +6,114 @@
 const fs = require('fs');
 const path = require('path');
 
+const { spawnSync } = require('child_process');
+
+const defaultPrTemplate = '.github/pull_request_template.md';
+
+// Share one definition between scan and init, including alternate template folders.
+function findPrTemplate(root) {
+  function entries(relative) {
+    try {
+      return fs.readdirSync(path.join(root, relative), { withFileTypes: true });
+    } catch (error) {
+      if (error.code === 'ENOENT') return [];
+      throw error; // Never assume an unreadable template directory is empty.
+    }
+  }
+  for (const base of ['.github', '', 'docs']) {
+    for (const entry of entries(base)) {
+      const file = path.posix.join(base, entry.name);
+      const name = entry.name.toLowerCase();
+      if (name === 'pull_request_template.md' && entry.isFile()) return file;
+      if (name === 'pull_request_template' && entry.isDirectory() &&
+          entries(file).some(item => item.isFile() && !item.name.startsWith('.'))) {
+        return file + '/';
+      }
+    }
+  }
+  return null;
+}
+
+// Inspect the root path in Git's index and ignore rules, never its contents.
+function envState(root) {
+  if (!fs.existsSync(path.join(root, '.git'))) return 'unknown';
+  const env = Object.fromEntries(Object.entries(process.env)
+    .filter(([name]) => !/^GIT_/i.test(name)));
+  const git = (...args) => spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], {
+    cwd: root, env, shell: false, windowsHide: true, timeout: 3000,
+    stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8'
+  });
+  const dir = git('rev-parse', '--is-inside-work-tree', '--show-prefix');
+  if (dir.status !== 0 || !/^true\r?\n\r?\n$/.test(dir.stdout)) return 'unknown';
+  const index = git('ls-files', '-z', '--', '.env');
+  if (index.status !== 0) return 'unknown';
+  if (index.stdout) return index.stdout.split('\0').includes('.env') ? 'tracked' : 'unknown';
+  try {
+    if (!fs.lstatSync(path.join(root, '.env')).isFile()) return 'unknown';
+  } catch (error) {
+    if (error.code !== 'ENOENT') return 'unknown';
+  }
+  const result = git('check-ignore', '--quiet', '--', '.env');
+  if (result.status === 0) return 'ignored';
+  return result.status === 1 ? 'unignored' : 'unknown';
+}
+
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
-  console.log(`Founder Repo Check: scores a repo for AI coding guardrails.
+  console.log(`Founder Repo Check: checks local setup coverage.
 
 Usage: founder-repo-check [path] [--json] [--min <score>] [--no-color]
        founder-repo-check init [path]   copy the kit files into a repo (never overwrites)
 
   path          repository root (default: current directory)
+  --tools=list  choose codex,claude,cursor,copilot (comma-separated, default all)
   --json        print machine-readable JSON
   --min <n>     exit with code 1 if score < n (for CI)
   --no-color    disable colors`);
   process.exit(0);
 }
+const supported = ['codex', 'claude', 'cursor', 'copilot'];
+const selection = args.filter(a => a.startsWith('--tools='));
+const tools = selection.length ? [...new Set(selection[0].slice(8).split(','))] : supported;
+if (selection.length > 1 || args.includes('--tools') || tools.some(t => !supported.includes(t))) {
+  console.error('Use --tools=codex,claude,cursor,copilot or a subset.');
+  process.exit(2);
+}
+const adapters = {
+  'CLAUDE.md': 'claude', '.github/copilot-instructions.md': 'copilot',
+  '.cursor/rules/guardrails.mdc': 'cursor', '.cursor/rules/pull-requests.mdc': 'cursor',
+};
 if (args[0] === 'init') {
-  const target = path.resolve(args[1] || '.');
+  const target = path.resolve(args.slice(1).find(a => !a.startsWith('--')) || '.');
   const kitRoot = path.join(__dirname, '..');
   const files = ['AGENTS.md', 'CLAUDE.md', 'AI_AGENT_RULES.md', '.cursor/rules/guardrails.mdc',
-    '.cursor/rules/pull-requests.mdc', '.github/copilot-instructions.md', '.github/pull_request_template.md',
+    '.cursor/rules/pull-requests.mdc', '.github/copilot-instructions.md', defaultPrTemplate,
     'docs/DECISIONS.md', 'docs/REVIEW_CHECKLIST.md'];
   if (!fs.existsSync(target)) { console.error(`Not a directory: ${target}`); process.exit(2); }
   console.log(`\nCopying AI guardrail files into ${target}\n`);
+  // Reject linked destinations before installing even the first template.
+  for (const file of files) {
+    if (adapters[file] && !tools.includes(adapters[file])) continue;
+    let current = target;
+    for (const part of file.split('/')) {
+      current = path.join(current, part);
+      if (fs.lstatSync(current, { throwIfNoEntry: false })?.isSymbolicLink()) {
+        console.error('Review linked template paths before installing.');
+        process.exit(2);
+      }
+    }
+  }
+  const existingPr = findPrTemplate(target);
   for (const f of files) {
+    if (adapters[f] && !tools.includes(adapters[f])) continue;
+    if (f === defaultPrTemplate && existingPr) {
+      console.log(`  skip    ${f} (existing PR template: ${existingPr})`);
+      continue;
+    }
     const dest = path.join(target, f);
     if (fs.existsSync(dest)) { console.log(`  skip    ${f} (already exists, merge by hand)`); continue; }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(path.join(kitRoot, f), dest);
+    fs.copyFileSync(path.join(kitRoot, f), dest, fs.constants.COPYFILE_EXCL);
     console.log(`  added   ${f}`);
   }
   console.log(`\nNext: fill in "Project context" in AGENTS.md, commit on a branch, open a PR.\n`);
@@ -63,25 +145,30 @@ const listDir = (rel) => { try { return fs.readdirSync(p(rel)); } catch { return
 const agentsFile = firstExisting(['AGENTS.md', 'agents.md']);
 const rulesFile = firstExisting(['AI_AGENT_RULES.md', 'docs/AI_AGENT_RULES.md']);
 const cursorRules = listDir('.cursor/rules').filter((f) => f.endsWith('.mdc') || f.endsWith('.md'));
-const prTemplate = firstExisting([
-  '.github/pull_request_template.md', '.github/PULL_REQUEST_TEMPLATE.md',
-  'pull_request_template.md', 'PULL_REQUEST_TEMPLATE.md',
-  'docs/pull_request_template.md', 'docs/PULL_REQUEST_TEMPLATE.md',
-]) || (listDir('.github/PULL_REQUEST_TEMPLATE').length ? '.github/PULL_REQUEST_TEMPLATE/' : null);
+const prTemplate = findPrTemplate(root);
 const decisions = firstExisting(['docs/DECISIONS.md', 'DECISIONS.md', 'docs/adr', 'docs/decisions', 'adr']);
 const readme = firstExisting(['README.md', 'readme.md', 'README']);
-const gitignore = read('.gitignore');
+const envStatus = envState(root);
+const envAdvice = {
+  unknown: 'Run this check at the Git worktree root with Git available.',
+  tracked: 'Review the tracked .env with your team. Ignore rules do not untrack files.',
+  unignored: 'Add /.env to .gitignore and verify the effective rule with Git.',
+};
 
-const ruleText = [agentsFile, rulesFile, 'CLAUDE.md', '.github/copilot-instructions.md', '.cursorrules']
-  .filter(Boolean).map(read).join('\n') + cursorRules.map((f) => read('.cursor/rules/' + f)).join('\n');
+const ruleText = [agentsFile, rulesFile, tools.includes('claude') && 'CLAUDE.md',
+  tools.includes('copilot') && '.github/copilot-instructions.md',
+  tools.includes('cursor') && '.cursorrules']
+  .filter(Boolean).map(read).join('\n') + (tools.includes('cursor') ? cursorRules : []).map((f) => read('.cursor/rules/' + f)).join('\n');
 
 const agentsText = agentsFile ? read(agentsFile) : '';
-const contextFilled = agentsFile && agentsText.length > 200 && !/<one sentence|<e\.g\./i.test(agentsText);
+const contextFilled = agentsFile && agentsText.trim().length > 200 &&
+  !/<one sentence|<e\.g\.|<insert|\[your (?:project|stack|command)/i.test(agentsText) &&
+  /test|lint|check/i.test(agentsText);
 
 const checks = [
-  { id: 'agents', label: 'AGENTS.md', desc: 'project context + rules for agents', pts: 10, ok: !!agentsFile,
+  { id: 'agents', label: 'AGENTS.md', desc: 'project context + rules for agents', pts: 5, ok: !!agentsFile,
     fix: 'Add AGENTS.md (read by Codex, Cursor, Copilot and most agents).' },
-  { id: 'context', label: 'AGENTS.md context filled', desc: 'stack, run & test commands', pts: 5, ok: !!contextFilled,
+  { id: 'context', label: 'AGENTS.md context filled', desc: 'replace the kit placeholders', pts: 25, ok: !!contextFilled,
     fix: 'Fill in the "Project context" placeholders in AGENTS.md.' },
   { id: 'claude', label: 'CLAUDE.md', desc: 'Claude Code instructions', pts: 5, ok: exists('CLAUDE.md') || exists('.claude/CLAUDE.md'),
     fix: 'Add CLAUDE.md that imports AGENTS.md (@AGENTS.md).' },
@@ -89,52 +176,57 @@ const checks = [
     fix: 'Add .cursor/rules/guardrails.mdc with alwaysApply: true.' },
   { id: 'copilot', label: '.github/copilot-instructions.md', desc: 'GitHub Copilot instructions', pts: 5, ok: exists('.github/copilot-instructions.md'),
     fix: 'Add .github/copilot-instructions.md.' },
-  { id: 'rules', label: 'AI_AGENT_RULES.md', desc: 'scope, git & secrets rules', pts: 10, ok: !!rulesFile,
+  { id: 'rules', label: 'AI_AGENT_RULES.md', desc: 'scope, git & secrets rules', pts: 5, ok: !!rulesFile,
     fix: 'Add AI_AGENT_RULES.md as single source of truth for agent rules.' },
   { id: 'mainrule', label: 'No-direct-write-to-main rule', desc: 'agents told never to push to main', pts: 5,
     ok: /(never|do not|don't|no)[^\n]{0,60}(push|commit|write)[^\n]{0,40}`?(main|master)`?/i.test(ruleText),
     fix: 'State explicitly in your rules: never commit or push to main.' },
-  { id: 'pr', label: 'Pull request template', desc: 'review gates for AI PRs', pts: 15, ok: !!prTemplate,
+  { id: 'pr', label: 'Pull request template', desc: 'review gates for AI PRs', pts: 10, ok: !!prTemplate,
     fix: 'Add .github/pull_request_template.md with scope + testing checks.' },
-  { id: 'decisions', label: 'Decision log', desc: 'docs/DECISIONS.md or ADRs', pts: 10, ok: !!decisions,
+  { id: 'decisions', label: 'Decision log', desc: 'docs/DECISIONS.md or ADRs', pts: 5, ok: !!decisions,
     fix: 'Add docs/DECISIONS.md so agents stop re-litigating choices.' },
   { id: 'checklist', label: 'Review checklist', desc: 'docs/REVIEW_CHECKLIST.md', pts: 5,
     ok: !!firstExisting(['docs/REVIEW_CHECKLIST.md', 'REVIEW_CHECKLIST.md', '.github/REVIEW_CHECKLIST.md']),
     fix: 'Add docs/REVIEW_CHECKLIST.md for merging AI code.' },
   { id: 'readme', label: 'README.md', desc: 'what it is, how to run it', pts: 10, ok: !!readme && read(readme).trim().length > 100,
     fix: 'Write a README with purpose, setup and run instructions.' },
-  { id: 'gitignore', label: '.gitignore covers .env', desc: 'secrets stay out of git', pts: 10, ok: /^\s*\/?\.env(\*|\..*)?\s*$/m.test(gitignore),
-    fix: 'Add ".env" and ".env.*" to .gitignore.' },
+  { id: 'gitignore', label: 'Local Git ignores .env', desc: 'root .env is untracked and ignored here', pts: 10,
+    ok: envStatus === 'ignored', fix: envAdvice[envStatus] },
   { id: 'envexample', label: '.env.example', desc: 'documented env var names', pts: 5, ok: exists('.env.example') || exists('.env.sample') || exists('.env.template'),
     fix: 'Add .env.example listing variable names (no values).' },
 ];
 
+const selected = checks.filter(x => !supported.includes(x.id) || tools.includes(x.id));
+const possible = selected.reduce((sum, x) => sum + x.pts, 0);
 const warnings = [];
-if (exists('.env') && !checks.find((x) => x.id === 'gitignore').ok) warnings.push('.env file present but not covered by .gitignore. Risk of committing secrets.');
-if (!exists('.git')) warnings.push('No .git directory found. Is this the repository root?');
-
-const score = checks.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
-const grade = score >= 80 ? 'SOLID' : score >= 50 ? 'NEEDS WORK' : 'AT RISK';
+if (!contextFilled) warnings.push('Project context is missing or incomplete. Replace placeholders in AGENTS.md.');
+if (envStatus === 'unknown') warnings.push('Could not verify local Git ignore status for .env. No points awarded.');
+if (envStatus === 'tracked') warnings.push('.env is already tracked in the Git index. Review before sharing.');
+if (envStatus === 'unignored' && exists('.env')) warnings.push('.env is present and not ignored by Git.');
+const earned = selected.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
+const score = Math.round(100 * earned / possible);
+const grade = warnings.length ? 'REVIEW REQUIRED' : score >= 80 ? 'WELL DOCUMENTED' : 'INCOMPLETE';
 const KIT = 'https://github.com/suppelabs/founder-repo-os-community';
 const SCORECARD = 'https://www.founderrepoos.com/scorecard?utm_source=cli&utm_medium=cli&utm_campaign=kit';
 
 if (json) {
-  console.log(JSON.stringify({ root, score, max: 100, grade,
-    checks: checks.map(({ id, label, pts, ok, fix }) => ({ id, label, points: pts, ok, fix: ok ? undefined : fix })),
+  console.log(JSON.stringify({ root, score, max: 100, grade, envStatus, possible, earned, tools, branchProtection: 'unchecked',
+    checks: selected.map(({ id, label, pts, ok, fix }) => ({ id, label, points: pts, ok, fix: ok ? undefined : fix })),
     warnings }, null, 2));
 } else {
   console.log(`\n${bold('Founder Repo Check')}  ${dim('· ' + root)}\n`);
-  for (const x of checks) {
+  for (const x of selected) {
     const mark = x.ok ? green('✔') : red('✘');
     console.log(`  ${mark} ${x.label.padEnd(33)} ${dim(x.desc)}`);
   }
   for (const w of warnings) console.log(`\n  ${yellow('⚠')} ${w}`);
-  const g = score >= 80 ? green(grade) : score >= 50 ? yellow(grade) : red(grade);
-  console.log(`\n  ${bold(`Score: ${score}/100`)}  ·  ${g}`);
-  const missing = checks.filter((x) => !x.ok).sort((a, b) => b.pts - a.pts).slice(0, 3);
+  const g = !warnings.length && score >= 80 ? green(grade) : score >= 50 ? yellow(grade) : red(grade);
+  console.log(`\n  ${bold(`Setup coverage: ${score}/100`)}  ·  ${g}`);
+  console.log('  Local files only. Branch protection and agent behavior are unchecked.');
+  const missing = selected.filter((x) => !x.ok).sort((a, b) => b.pts - a.pts).slice(0, 3);
   if (missing.length) {
     console.log(`\n  ${bold('Next fixes:')}`);
-    for (const x of missing) console.log(`   ${dim(`+${x.pts}`.padStart(3))}  ${x.fix}`);
+    for (const x of missing) console.log(`   ${dim(`${x.pts}pt`.padStart(3))}  ${x.fix}`);
     console.log(`\n  Free rule files: ${KIT}`);
   }
   console.log(`  Deeper check (15 questions, runs in your browser): ${SCORECARD}\n`);

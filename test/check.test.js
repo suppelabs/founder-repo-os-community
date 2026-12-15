@@ -14,7 +14,10 @@ assert.strictEqual(run(empty, ['--min', '10']).status, 1);
 // 2. kit itself -> everything except filled context + .env.example
 r = run(path.join(__dirname, '..'), ['--json']);
 const kit = JSON.parse(r.stdout);
-assert.ok(kit.score >= 85, 'kit score ' + kit.score);
+assert.strictEqual(kit.score, kit.envStatus === 'ignored' ? 70 : 60);
+assert.strictEqual(kit.grade, 'REVIEW REQUIRED');
+assert.strictEqual(kit.possible, 100);
+assert.strictEqual(kit.branchProtection, 'unchecked');
 assert.strictEqual(kit.checks.find((c) => c.id === 'context').ok, false);
 
 // 3. .env not ignored -> warning
