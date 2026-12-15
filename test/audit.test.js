@@ -36,6 +36,8 @@ try {
   write('README.md','See [setup](gone.md). Run npm run old.');
   assert.equal(check(scan(),'links'),'fail');
   assert.equal(check(scan(),'guide-commands'),'fail');
+  fs.unlinkSync(path.join(cwd,'package.json'));
+  assert.equal(scan().score,49);
   write('package.json','{');
   assert.equal(check(scan(),'manifest'),'fail');
   write('package.json','{"scripts":{"test":"npm test"}}');

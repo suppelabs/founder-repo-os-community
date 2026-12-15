@@ -53,8 +53,8 @@ function audit({ read, exists, rules, readme, prTemplate, decisions, tools }) {
     !Object.values(pkg.dependencies).some(v => ['*','latest',''].includes(v)) : null,'Review wildcard and latest dependencies.');
   for (const [source, calls] of [['agent',ai],['guide',docs]]) {
     const absent = [...new Set(calls.filter(c=>!declared(c.name)).map(c=>c.name))];
-    node(source+'-commands',source==='agent'?'Agent commands exist':'README commands exist',
-      rootOnly && calls.length ? absent.length === 0 : null,
+    add(source+'-commands',source==='agent'?'Agent commands exist':'README commands exist',
+      calls.length && (!pkg || rootOnly) ? absent.length === 0 : null,
       'Compare '+(source==='agent'?'agent instructions':'README')+' with package.json scripts. Replace missing or placeholder commands: '+absent.slice(0,5).join(', '),true);
   }
   node('command-manager','Documented package manager matches',list.length && pm ? list.every(c => c.manager === pm) : null,

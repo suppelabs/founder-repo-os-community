@@ -40,3 +40,14 @@ Agents: read this before non-trivial work. Do not reverse an **Accepted** decisi
 **Alternatives considered:** Prompting each tool individually (inconsistent, not versioned); no rules (fast until something breaks).
 
 **Consequences:** Slightly slower merges, much easier rollbacks and reviews. Branch protection on `main` should enforce this.
+
+<!-- Kit maintainers only -->
+## 002 — Separate setup coverage from readiness
+
+- **Status:** Proposed
+
+**Context:** Matching filenames alone gave a high score even when a test script was absent.
+
+**Decision:** Preserve weighted coverage in JSON. Use a separate readiness score for CI, capped at 49 on blocking findings. Check declarations without running project scripts.
+
+**Consequences:** Existing thresholds may need adjustment. Static checks can flag valid workspace instructions and cannot prove that a command succeeds.

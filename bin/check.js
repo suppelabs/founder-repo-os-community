@@ -138,7 +138,7 @@ if (args[0] === 'init' || args.includes('--plan') || apply) {
       console.log('  skip    '+file+(file===defaultPrTemplate && existingPr ? ' (existing PR template: '+existingPr+')' : ''));
       continue;
     }
-    const body = require('./files')(kitRoot).read(file);
+    const body = require('./files')(kitRoot).read(file).split('\n<!-- Kit maintainers only -->')[0];
     if (!body) invalid('Template unavailable: '+file);
     plan.push({file,body});
   }
