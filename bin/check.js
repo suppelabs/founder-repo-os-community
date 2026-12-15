@@ -14,6 +14,7 @@ const defaultPrTemplate = '.github/pull_request_template.md';
 function findPrTemplate(root) {
   function entries(relative) {
     try {
+      if (relative && !require('./files')(root).exists(relative)) return [];
       return fs.readdirSync(path.join(root, relative), { withFileTypes: true });
     } catch (error) {
       if (error.code === 'ENOENT') return [];
@@ -136,12 +137,8 @@ const color = !json && process.stdout.isTTY && !args.includes('--no-color') && !
 const c = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
 const green = (s) => c(32, s), red = (s) => c(31, s), yellow = (s) => c(33, s), dim = (s) => c(2, s), bold = (s) => c(1, s);
 
-const p = (rel) => path.join(root, rel);
-const exists = (rel) => fs.existsSync(p(rel));
+const { read, exists, listDir } = require('./files')(root);
 const firstExisting = (list) => list.find(exists) || null;
-const read = (rel) => { try { return fs.readFileSync(p(rel), 'utf8'); } catch { return ''; } };
-const listDir = (rel) => { try { return fs.readdirSync(p(rel)); } catch { return []; } };
-
 const agentsFile = firstExisting(['AGENTS.md', 'agents.md']);
 const rulesFile = firstExisting(['AI_AGENT_RULES.md', 'docs/AI_AGENT_RULES.md']);
 const cursorRules = listDir('.cursor/rules').filter((f) => f.endsWith('.mdc') || f.endsWith('.md'));
@@ -155,11 +152,14 @@ const envAdvice = {
   unignored: 'Add /.env to .gitignore and verify the effective rule with Git.',
 };
 
-const ruleText = [agentsFile, rulesFile, tools.includes('claude') && 'CLAUDE.md',
+const rules = [agentsFile, rulesFile, tools.includes('claude') && firstExisting(['CLAUDE.md','.claude/CLAUDE.md']),
   tools.includes('copilot') && '.github/copilot-instructions.md',
-  tools.includes('cursor') && '.cursorrules']
-  .filter(Boolean).map(read).join('\n') + (tools.includes('cursor') ? cursorRules : []).map((f) => read('.cursor/rules/' + f)).join('\n');
-
+  tools.includes('cursor') && '.cursorrules',
+  ...(tools.includes('cursor') ? cursorRules.slice(0, 40).map(f => '.cursor/rules/' + f) : [])
+].filter(Boolean);
+const ruleText = rules.map(read).join('\n');
+const audit = require('./audit')({ read, exists, rules, readme, prTemplate, decisions, tools });
+const blockers = audit.filter(x => x.blocking);
 const agentsText = agentsFile ? read(agentsFile) : '';
 const contextFilled = agentsFile && agentsText.trim().length > 200 &&
   !/<one sentence|<e\.g\.|<insert|\[your (?:project|stack|command)/i.test(agentsText) &&
@@ -198,19 +198,21 @@ const checks = [
 
 const selected = checks.filter(x => !supported.includes(x.id) || tools.includes(x.id));
 const possible = selected.reduce((sum, x) => sum + x.pts, 0);
-const warnings = [];
+const warnings = blockers.map(x => x.label + " — " + x.fix);
 if (!contextFilled) warnings.push('Project context is missing or incomplete. Replace placeholders in AGENTS.md.');
 if (envStatus === 'unknown') warnings.push('Could not verify local Git ignore status for .env. No points awarded.');
 if (envStatus === 'tracked') warnings.push('.env is already tracked in the Git index. Review before sharing.');
 if (envStatus === 'unignored' && exists('.env')) warnings.push('.env is present and not ignored by Git.');
 const earned = selected.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
-const score = Math.round(100 * earned / possible);
+const coverage = Math.round(100 * earned / possible);
+const score = blockers.length || envStatus === 'tracked' || (envStatus === 'unignored' && exists('.env'))
+  ? Math.min(coverage, 49) : coverage;
 const grade = warnings.length ? 'REVIEW REQUIRED' : score >= 80 ? 'WELL DOCUMENTED' : 'INCOMPLETE';
 const KIT = 'https://github.com/suppelabs/founder-repo-os-community';
 const SCORECARD = 'https://www.founderrepoos.com/scorecard?utm_source=cli&utm_medium=cli&utm_campaign=kit';
 
 if (json) {
-  console.log(JSON.stringify({ root, score, max: 100, grade, envStatus, possible, earned, tools, branchProtection: 'unchecked',
+  console.log(JSON.stringify({ root, score, coverage, audit, max: 100, grade, envStatus, possible, earned, tools, branchProtection: 'unchecked',
     checks: selected.map(({ id, label, pts, ok, fix }) => ({ id, label, points: pts, ok, fix: ok ? undefined : fix })),
     warnings }, null, 2));
 } else {
@@ -219,9 +221,13 @@ if (json) {
     const mark = x.ok ? green('✔') : red('✘');
     console.log(`  ${mark} ${x.label.padEnd(33)} ${dim(x.desc)}`);
   }
+  const reviewed = audit.filter(x => x.status !== 'skipped');
+  const gaps = reviewed.filter(x => x.status === 'fail');
+  console.log('  Additional checks: %d evaluated, %d skipped, %d findings', reviewed.length, audit.length-reviewed.length, gaps.length);
+  for (const x of gaps.filter(x => !x.blocking).slice(0, 4)) console.log('  · ' + x.label + ' — ' + x.fix);
   for (const w of warnings) console.log(`\n  ${yellow('⚠')} ${w}`);
   const g = !warnings.length && score >= 80 ? green(grade) : score >= 50 ? yellow(grade) : red(grade);
-  console.log(`\n  ${bold(`Setup coverage: ${score}/100`)}  ·  ${g}`);
+  console.log(`\n  ${bold(`Setup coverage: ${coverage}/100 · Readiness: ${score}/100`)}  ·  ${g}`);
   console.log('  Local files only. Branch protection and agent behavior are unchecked.');
   const missing = selected.filter((x) => !x.ok).sort((a, b) => b.pts - a.pts).slice(0, 3);
   if (missing.length) {

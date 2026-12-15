@@ -10,7 +10,7 @@ Use these nine templates and the local command-line check for free. No account o
 
 ## Keep the test that actually runs
 
-Imagine your project already has an `AGENTS.md`. A generic setup guide suggests `npm test`, but your team uses `pnpm test:smoke`. Keep the working command. Give the next reviewer a way to see what happened.
+Imagine your project already has an `AGENTS.md`. A generic setup guide suggests a different test command than your team uses. Keep the working command. Give the next reviewer a way to see what happened.
 
 ```diff
  ## Before opening a pull request
