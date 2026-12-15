@@ -68,6 +68,11 @@ Usage: founder-repo-check [path] [--json] [--min <score>] [--no-color]
 
   path          repository root (default: current directory)
   --tools=list  choose codex,claude,cursor,copilot (comma-separated, default all)
+  --plan        preview missing templates as a diff
+  --apply=HASH  confirm the exact plan for this directory
+  --share       print only anonymous totals
+  --html=FILE   save a private HTML report to a new file
+  --badge=FILE  save a score badge to a new SVG file
   --json        print machine-readable JSON
   --min <n>     exit with code 1 if score < n (for CI)
   --no-color    disable colors`);
@@ -84,14 +89,27 @@ const adapters = {
   'CLAUDE.md': 'claude', '.github/copilot-instructions.md': 'copilot',
   '.cursor/rules/guardrails.mdc': 'cursor', '.cursor/rules/pull-requests.mdc': 'cursor',
 };
-if (args[0] === 'init') {
-  const target = path.resolve(args.slice(1).find(a => !a.startsWith('--')) || '.');
+function invalid(message) { console.error(message); process.exit(2); }
+function option(name) {
+  const values = args.filter(a => a.startsWith('--'+name+'='));
+  if (values.length > 1 || values[0]?.endsWith('=')) invalid('Invalid --'+name);
+  return values[0]?.slice(name.length+3);
+}
+const apply = option('apply'), html = option('html'), badge = option('badge');
+const modes = ['--plan','--json','--share','init'].filter(a=>args.includes(a)).length + Number(Boolean(apply));
+if (modes > 1 || args.some(a=>a.startsWith('-') && !/^--(plan|no-color|json|share|min|(tools|apply|html|badge)=.+)$/.test(a)))
+  invalid('Invalid or conflicting options. See --help.');
+if (args[0] === 'init' || args.includes('--plan') || apply) {
+  if (html || badge || args.includes('--min')) invalid('Separate template changes from scan options.');
+  const targets = args.slice(args[0]==='init'?1:0).filter(a=>!a.startsWith('--'));
+  if (targets.length>1) invalid('Choose one directory.');
+  const target = fs.realpathSync(targets[0] || '.');
   const kitRoot = path.join(__dirname, '..');
   const files = ['AGENTS.md', 'CLAUDE.md', 'AI_AGENT_RULES.md', '.cursor/rules/guardrails.mdc',
     '.cursor/rules/pull-requests.mdc', '.github/copilot-instructions.md', defaultPrTemplate,
     'docs/DECISIONS.md', 'docs/REVIEW_CHECKLIST.md'];
   if (!fs.existsSync(target)) { console.error(`Not a directory: ${target}`); process.exit(2); }
-  console.log(`\nCopying AI guardrail files into ${target}\n`);
+  console.log(`\nChecking template destinations in ${target}\n`);
   // Reject linked destinations before installing even the first template.
   for (const file of files) {
     if (adapters[file] && !tools.includes(adapters[file])) continue;
@@ -105,17 +123,37 @@ if (args[0] === 'init') {
     }
   }
   const existingPr = findPrTemplate(target);
-  for (const f of files) {
-    if (adapters[f] && !tools.includes(adapters[f])) continue;
-    if (f === defaultPrTemplate && existingPr) {
-      console.log(`  skip    ${f} (existing PR template: ${existingPr})`);
+  const { exists, listDir } = require('./files')(target);
+  const equivalents = {
+    'AGENTS.md': ['agents.md'], 'CLAUDE.md': ['.claude/CLAUDE.md'],
+    'AI_AGENT_RULES.md': ['docs/AI_AGENT_RULES.md'],
+    'docs/DECISIONS.md': ['DECISIONS.md','docs/adr','docs/decisions','adr'],
+    'docs/REVIEW_CHECKLIST.md': ['REVIEW_CHECKLIST.md','.github/REVIEW_CHECKLIST.md']
+  };
+  const plan = [];
+  for (const file of files) {
+    if (adapters[file] && !tools.includes(adapters[file])) continue;
+    if (file === defaultPrTemplate && existingPr || exists(file) || equivalents[file]?.some(exists) ||
+        (adapters[file] === 'cursor' && (exists('.cursorrules') || listDir('.cursor/rules').length))) {
+      console.log('  skip    '+file+(file===defaultPrTemplate && existingPr ? ' (existing PR template: '+existingPr+')' : ''));
       continue;
     }
-    const dest = path.join(target, f);
-    if (fs.existsSync(dest)) { console.log(`  skip    ${f} (already exists, merge by hand)`); continue; }
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(path.join(kitRoot, f), dest, fs.constants.COPYFILE_EXCL);
-    console.log(`  added   ${f}`);
+    const body = require('./files')(kitRoot).read(file);
+    if (!body) invalid('Template unavailable: '+file);
+    plan.push({file,body});
+  }
+  const hash = require('crypto').createHash('sha256').update(JSON.stringify([target,tools,plan])).digest('hex');
+  if (args.includes('--plan')) {
+    for (const {file,body} of plan) console.log('--- /dev/null\n+++ b/'+file+'\n+'+body.trimEnd().replace(/\n/g,'\n+'));
+    console.log(plan.length ? 'Repeat with the same target and tools, replacing --plan with --apply='+hash : 'No additions.');
+    process.exit(0);
+  }
+  if (apply && apply !== hash) invalid('Plan changed or confirmation invalid. Run --plan again.');
+  for (const {file,body} of plan) {
+    const dest = path.join(target,file);
+    fs.mkdirSync(path.dirname(dest), {recursive:true});
+    fs.writeFileSync(dest,body,{flag:'wx'});
+    console.log('  added   '+file);
   }
   console.log(`\nNext: fill in "Project context" in AGENTS.md, commit on a branch, open a PR.\n`);
   process.exit(0);
@@ -211,7 +249,9 @@ const grade = warnings.length ? 'REVIEW REQUIRED' : score >= 80 ? 'WELL DOCUMENT
 const KIT = 'https://github.com/suppelabs/founder-repo-os-community';
 const SCORECARD = 'https://www.founderrepoos.com/scorecard?utm_source=cli&utm_medium=cli&utm_campaign=kit';
 
-if (json) {
+const summary = require('./report')({ html, badge, selected, audit, warnings, score, coverage, grade });
+if (args.includes('--share')) console.log(summary);
+else if (json) {
   console.log(JSON.stringify({ root, score, coverage, audit, max: 100, grade, envStatus, possible, earned, tools, branchProtection: 'unchecked',
     checks: selected.map(({ id, label, pts, ok, fix }) => ({ id, label, points: pts, ok, fix: ok ? undefined : fix })),
     warnings }, null, 2));
