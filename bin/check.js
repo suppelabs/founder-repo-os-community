@@ -6,6 +6,58 @@
 const fs = require('fs');
 const path = require('path');
 
+const { spawnSync } = require('child_process');
+
+const defaultPrTemplate = '.github/pull_request_template.md';
+
+// Share one definition between scan and init, including alternate template folders.
+function findPrTemplate(root) {
+  function entries(relative) {
+    try {
+      return fs.readdirSync(path.join(root, relative), { withFileTypes: true });
+    } catch (error) {
+      if (error.code === 'ENOENT') return [];
+      throw error; // Never assume an unreadable template directory is empty.
+    }
+  }
+  for (const base of ['.github', '', 'docs']) {
+    for (const entry of entries(base)) {
+      const file = path.posix.join(base, entry.name);
+      const name = entry.name.toLowerCase();
+      if (name === 'pull_request_template.md' && entry.isFile()) return file;
+      if (name === 'pull_request_template' && entry.isDirectory() &&
+          entries(file).some(item => item.isFile() && !item.name.startsWith('.'))) {
+        return file + '/';
+      }
+    }
+  }
+  return null;
+}
+
+// Inspect the root path in Git's index and ignore rules, never its contents.
+function envState(root) {
+  if (!fs.existsSync(path.join(root, '.git'))) return 'unknown';
+  const env = Object.fromEntries(Object.entries(process.env)
+    .filter(([name]) => !/^GIT_/i.test(name)));
+  const git = (...args) => spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], {
+    cwd: root, env, shell: false, windowsHide: true, timeout: 3000,
+    stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8'
+  });
+  const dir = git('rev-parse', '--is-inside-work-tree', '--show-prefix');
+  if (dir.status !== 0 || !/^true\r?\n\r?\n$/.test(dir.stdout)) return 'unknown';
+  const index = git('ls-files', '-z', '--', '.env');
+  if (index.status !== 0) return 'unknown';
+  if (index.stdout) return index.stdout.split('\0').includes('.env') ? 'tracked' : 'unknown';
+  try {
+    if (!fs.lstatSync(path.join(root, '.env')).isFile()) return 'unknown';
+  } catch (error) {
+    if (error.code !== 'ENOENT') return 'unknown';
+  }
+  const result = git('check-ignore', '--quiet', '--', '.env');
+  if (result.status === 0) return 'ignored';
+  return result.status === 1 ? 'unignored' : 'unknown';
+}
+
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
   console.log(`Founder Repo Check: scores a repo for AI coding guardrails.
@@ -23,11 +75,16 @@ if (args[0] === 'init') {
   const target = path.resolve(args[1] || '.');
   const kitRoot = path.join(__dirname, '..');
   const files = ['AGENTS.md', 'CLAUDE.md', 'AI_AGENT_RULES.md', '.cursor/rules/guardrails.mdc',
-    '.cursor/rules/pull-requests.mdc', '.github/copilot-instructions.md', '.github/pull_request_template.md',
+    '.cursor/rules/pull-requests.mdc', '.github/copilot-instructions.md', defaultPrTemplate,
     'docs/DECISIONS.md', 'docs/REVIEW_CHECKLIST.md'];
   if (!fs.existsSync(target)) { console.error(`Not a directory: ${target}`); process.exit(2); }
   console.log(`\nCopying AI guardrail files into ${target}\n`);
+  const existingPr = findPrTemplate(target);
   for (const f of files) {
+    if (f === defaultPrTemplate && existingPr) {
+      console.log(`  skip    ${f} (existing PR template: ${existingPr})`);
+      continue;
+    }
     const dest = path.join(target, f);
     if (fs.existsSync(dest)) { console.log(`  skip    ${f} (already exists, merge by hand)`); continue; }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -63,14 +120,15 @@ const listDir = (rel) => { try { return fs.readdirSync(p(rel)); } catch { return
 const agentsFile = firstExisting(['AGENTS.md', 'agents.md']);
 const rulesFile = firstExisting(['AI_AGENT_RULES.md', 'docs/AI_AGENT_RULES.md']);
 const cursorRules = listDir('.cursor/rules').filter((f) => f.endsWith('.mdc') || f.endsWith('.md'));
-const prTemplate = firstExisting([
-  '.github/pull_request_template.md', '.github/PULL_REQUEST_TEMPLATE.md',
-  'pull_request_template.md', 'PULL_REQUEST_TEMPLATE.md',
-  'docs/pull_request_template.md', 'docs/PULL_REQUEST_TEMPLATE.md',
-]) || (listDir('.github/PULL_REQUEST_TEMPLATE').length ? '.github/PULL_REQUEST_TEMPLATE/' : null);
+const prTemplate = findPrTemplate(root);
 const decisions = firstExisting(['docs/DECISIONS.md', 'DECISIONS.md', 'docs/adr', 'docs/decisions', 'adr']);
 const readme = firstExisting(['README.md', 'readme.md', 'README']);
-const gitignore = read('.gitignore');
+const envStatus = envState(root);
+const envAdvice = {
+  unknown: 'Run this check at the Git worktree root with Git available.',
+  tracked: 'Review the tracked .env with your team. Ignore rules do not untrack files.',
+  unignored: 'Add /.env to .gitignore and verify the effective rule with Git.',
+};
 
 const ruleText = [agentsFile, rulesFile, 'CLAUDE.md', '.github/copilot-instructions.md', '.cursorrules']
   .filter(Boolean).map(read).join('\n') + cursorRules.map((f) => read('.cursor/rules/' + f)).join('\n');
@@ -103,23 +161,23 @@ const checks = [
     fix: 'Add docs/REVIEW_CHECKLIST.md for merging AI code.' },
   { id: 'readme', label: 'README.md', desc: 'what it is, how to run it', pts: 10, ok: !!readme && read(readme).trim().length > 100,
     fix: 'Write a README with purpose, setup and run instructions.' },
-  { id: 'gitignore', label: '.gitignore covers .env', desc: 'secrets stay out of git', pts: 10, ok: /^\s*\/?\.env(\*|\..*)?\s*$/m.test(gitignore),
-    fix: 'Add ".env" and ".env.*" to .gitignore.' },
+  { id: 'gitignore', label: 'Local Git ignores .env', desc: 'root .env is untracked and ignored here', pts: 10,
+    ok: envStatus === 'ignored', fix: envAdvice[envStatus] },
   { id: 'envexample', label: '.env.example', desc: 'documented env var names', pts: 5, ok: exists('.env.example') || exists('.env.sample') || exists('.env.template'),
     fix: 'Add .env.example listing variable names (no values).' },
 ];
 
 const warnings = [];
-if (exists('.env') && !checks.find((x) => x.id === 'gitignore').ok) warnings.push('.env file present but not covered by .gitignore. Risk of committing secrets.');
-if (!exists('.git')) warnings.push('No .git directory found. Is this the repository root?');
-
+if (envStatus === 'unknown') warnings.push('Could not verify local Git ignore status for .env. No points awarded.');
+if (envStatus === 'tracked') warnings.push('.env is already tracked in the Git index. Review before sharing.');
+if (envStatus === 'unignored' && exists('.env')) warnings.push('.env is present and not ignored by Git.');
 const score = checks.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
 const grade = score >= 80 ? 'SOLID' : score >= 50 ? 'NEEDS WORK' : 'AT RISK';
 const KIT = 'https://github.com/suppelabs/founder-repo-os-community';
 const SCORECARD = 'https://www.founderrepoos.com/scorecard?utm_source=cli&utm_medium=cli&utm_campaign=kit';
 
 if (json) {
-  console.log(JSON.stringify({ root, score, max: 100, grade,
+  console.log(JSON.stringify({ root, score, max: 100, grade, envStatus,
     checks: checks.map(({ id, label, pts, ok, fix }) => ({ id, label, points: pts, ok, fix: ok ? undefined : fix })),
     warnings }, null, 2));
 } else {
