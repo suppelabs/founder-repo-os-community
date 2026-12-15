@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "check": "node bin/check.js",
-    "test": "node test/check.test.js"
+    "test": "node test/check.test.js && node test/community-regressions.test.js"
   },
   "engines": {
     "node": ">=16"

@@ -95,6 +95,29 @@ try {
     }
     passes++;
   }
+  const solo = fixture('solo');
+  git(solo, 'init', '-q');
+  fs.writeFileSync(path.join(solo, '.gitignore'), '.env\n');
+  const codex = (...args) => run(solo, process.execPath, [cli, ...args, '--tools=codex']);
+  codex('init');
+  const result = JSON.parse(codex('--json'));
+  assert.equal(result.possible, 85);
+  assert.ok(result.score < 80);
+  assert.equal(result.grade, 'REVIEW REQUIRED');
+  assert.equal(result.branchProtection, 'unchecked');
+  for (const file of ['CLAUDE.md', '.cursor', '.github/copilot-instructions.md']) {
+    assert.ok(!fs.existsSync(path.join(solo, file)));
+  }
+  assert.ok(!result.checks.some(c => ['claude', 'cursor', 'copilot'].includes(c.id)));
+  assert.match(codex(), /Setup coverage/);
+  assert.throws(() => codex('--min', '80'), { status: 1 });
+  assert.throws(() => run(solo, process.execPath, [cli, '--tools=typo']), { status: 2 });
+  passes++;
+  const linked = fixture('linked');
+  fs.symlinkSync(solo, path.join(linked, 'docs'), 'junction');
+  assert.throws(() => run(linked, process.execPath, [cli, 'init']), { status: 2 });
+  assert.ok(!fs.existsSync(path.join(linked, 'AGENTS.md')));
+  passes++;
   console.log(passes + ' community regression scenarios passed');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
