@@ -2,6 +2,12 @@
 
 All notable public documentation updates for this repository are recorded here.
 
+## 0.2.0
+
+- Separate setup coverage from readiness. Review CI thresholds before upgrading.
+- Add static diagnostics, previewed template additions, local reports, anonymous totals and a pull request check.
+- Require Node.js 18 or newer.
+
 ## 2026-11-14
 
 - Published the free Founder Repo Kit in this repository: agent rule files, pull request template, review checklist, decision log, MIT license, and the zero-dependency `founder-repo-check` CLI.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 315" width="1200" height="315" role="img" aria-label="Founder Repo Check. The free health check for AI-built repositories.">
+<rect width="1200" height="315" rx="26" fill="#101613"/>
+<g font-family="Arial,sans-serif" fill="#f3f8f3">
+<rect x="55" y="52" width="16" height="16" fill="#d0ff44"/><text x="84" y="67" font-size="18" letter-spacing="3">SUPPE LABS   /   OPEN SOURCE</text>
+<text x="50" y="161" font-size="72" font-weight="700" letter-spacing="-3">Founder Repo Check</text>
+<text x="55" y="215" font-size="29" fill="#c1d0c8">The free health check for AI-built repositories.</text>
+<text x="55" y="268" font-size="17" letter-spacing="2" fill="#d0ff44">LOCAL CLI   /   MIT   /   ZERO DEPENDENCIES</text>
+</g>
+<g fill="none" stroke="#30443a" stroke-width="2"><circle cx="993" cy="158" r="141"/><circle cx="993" cy="158" r="116"/><circle cx="993" cy="158" r="91"/></g>
+<g stroke="#d0ff44" stroke-width="9" stroke-linecap="round" fill="#101613"><path d="M944 98V216M944 188C944 142 1036 188 1036 120" fill="none"/><circle cx="944" cy="98" r="13"/><circle cx="944" cy="216" r="13"/><circle cx="1036" cy="108" r="13"/><path d="M1009 208l18 18 42-49" fill="none"/></g></svg>
