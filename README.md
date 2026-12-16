@@ -6,8 +6,10 @@
 
 **Would your AI assistant run a test that actually exists?** Check the instructions your team relies on before the next pull request. Free, MIT licensed, no signup. The installed scanner works offline and never runs your project's scripts.
 
+**Run from your repository root** with Node.js 18+, npm and Git. The first run may ask to download [Founder Repo Check from npm](https://www.npmjs.com/package/founder-repo-check). The default scan leaves your files unchanged.
+
 ```sh
-npx github:suppelabs/founder-repo-os-community
+npx founder-repo-check
 ```
 
 ![Example showing a missing smoke script, the package manifest and a manual correction](assets/check.svg)
@@ -49,10 +51,10 @@ The kit also includes a shared rule file, a review checklist and instructions fo
 
 ## Check first
 
-For the optional command-line check, use Node.js 18 or newer and Git. From the project root, inspect the [CLI source](bin/check.js) and run the check.
+For a repeatable scan, pin the [reviewed release](https://github.com/suppelabs/founder-repo-os-community/releases/tag/v0.3.0) and run it from your project root.
 
 ```sh
-npx github:suppelabs/founder-repo-os-community
+npx founder-repo-check@0.3.0
 ```
 
 This downloads the kit and runs its check locally. The check looks at project files and suggests missing pieces. It shows setup coverage and a separate readiness score. A repository with all the right filenames can still have empty instructions, tracked secrets or unprotected branches.
@@ -72,11 +74,16 @@ If the first command lists a file, Git already tracks it. An ignore rule will no
 
 ## Make it yours
 
-Start on a clean branch. Review the [CLI source](bin/check.js) before running it. By default the check includes every adapter. To focus on Codex, for example, run the first line. The second line writes missing templates. Run it only when ready.
+Start on a clean branch. Review the [CLI source](bin/check.js) before running it. By default the check includes every adapter. To focus on Codex, preview the missing templates first.
 
 ```sh
-npx github:suppelabs/founder-repo-os-community --tools=codex
-npx github:suppelabs/founder-repo-os-community init --tools=codex
+npx founder-repo-check --tools=codex --plan
+```
+
+Run this separate command only if you want to **write** the missing templates.
+
+```sh
+npx founder-repo-check init --tools=codex
 ```
 
 Already have the ZIP? Use `node /path/to/kit/bin/check.js` in place of the npx command. Choose any combination such as `--tools=claude,cursor,copilot`. Common files, including AGENTS.md, remain in scope. Existing files are skipped. Inspect all new files with `git status --short` and open each one before staging. Check cross-references, replace the example stack and commands, then run your actual tests and scan again.
