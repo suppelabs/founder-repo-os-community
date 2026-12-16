@@ -25,6 +25,10 @@ module.exports = root => {
   }
   return {
     read,
+    matchesTarget: name => {
+      const file = info(name);
+      return Boolean(name.endsWith('/') ? file?.stat.isDirectory() : file?.stat.isFile());
+    },
     exists: name => Boolean(info(name)),
     listDir: name => {
       try { return info(name)?.stat.isDirectory() ? fs.readdirSync(info(name).current) : []; }
