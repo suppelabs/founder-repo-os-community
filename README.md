@@ -105,6 +105,24 @@ node bin/check.js ../my-app --share
 - **Coverage** uses 13 weighted checks with all tools selected. 53 additional diagnostics cover scripts, documentation, instructions and review practices. Some do not apply to every repo. They are reported separately. Blocking findings such as contradictory instructions, missing referenced scripts or an exposed root .env cap readiness at 49. Other findings are advisory.
 - **Limits** include English pattern matching, up to 40 Cursor rules, and a 512 KiB read limit per document. Command examples may trigger false positives. A high score cannot certify security.
 
+## Share only the result
+
+[Compare three sample projects](examples/README.md) · [Roadmap](docs/ROADMAP.md)
+
+Run these commands from your repo with a local copy of this kit in a sibling folder named `kit`.
+
+```sh
+node ../kit/bin/check.js --refresh-badge --card=readiness.svg
+```
+
+The optional card shows scores and totals without filenames, paths or repo names. Review it before sharing. The badge refreshes on every scan with that flag. For automatic updates while editing, run `node ../kit/bin/watch-badge.js` in your repo. It checks every 30 seconds until Ctrl+C, with no background installation. To display it, add the following line once, then review and commit the generated badge with your changes.
+
+```md
+[![Founder Repo Check](./founder-repo-check.svg)](https://github.com/suppelabs/founder-repo-os-community)
+```
+
+Only an intact generated badge at that fixed path can be replaced. Choose a new filename for each card. No upload or README write occurs. Python, pytest and Go checks inspect simple relative file or package paths in the first argument. They cannot verify that a command works.
+
 ## Check pull requests
 
 Copy [.github/workflows/check.yml](.github/workflows/check.yml) into your project. Keep the read-only checkout and Node setup. Replace the final two steps with this one, substituting a reviewed full commit SHA from this kit. This prints totals in the job summary. Use a minimum of 0 for observation only.
@@ -119,7 +137,7 @@ For a live README badge, substitute your owner, repository and default branch in
 
 ## Choose a setup
 
-**Founder Repo Check** includes all diagnostics, standard templates, reports and the PR check for free. **Founder Repo OS** adds guided GitHub setup, project-specific configuration, approved draft PRs and maintained updates during an active subscription. Starter is USD 149/year and Pro is USD 299/year before applicable taxes. Pro adds advanced governance and handoff guidance.
+**Founder Repo Check** includes all diagnostics, standard templates, reports and the PR check for free. **Founder Repo OS** adds guided GitHub setup, project-specific configuration, approved draft PRs and maintained updates during an active subscription. See [current annual prices](https://www.founderrepoos.com/#pricing) before tax. Pro adds advanced governance and handoff guidance.
 
 
 | Your situation | Where to start |

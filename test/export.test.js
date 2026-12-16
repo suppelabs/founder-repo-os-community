@@ -25,5 +25,43 @@ try {
   assert.throws(()=>run('--html=result.html'));
   assert.throws(()=>run('--apply='));
   assert.throws(()=>run('--plan','--share'));
+  const card = path.join(cwd,'card.svg');
+  const badge = path.join(cwd,'founder-repo-check.svg');
+  const totals = run('--share','--card','card.svg','--refresh-badge');
+  const image = fs.readFileSync(card,'utf8');
+  assert.match(image, /width="1200" height="630"/);
+  assert.match(image, /No security certification/);
+  assert.ok(!image.includes(cwd) && !image.includes('private-test-value'));
+  assert.doesNotMatch(image, /AGENTS|<script|href=|<image|<foreignObject|url\(/i);
+  const old = fs.readFileSync(badge,'utf8');
+  const score = totals.match(/\d+\/100/)[0];
+  assert.ok(old.includes(score) && image.includes(score));
+  assert.throws(()=>run('--card=card.svg'));
+  assert.throws(()=>run('--card'));
+  assert.throws(()=>run('--card=card.html'));
+  assert.throws(()=>run('--plan','--refresh-badge'));
+  assert.throws(()=>run('init','--card=bad.svg'));
+  assert.throws(()=>run('--refresh-badge','--refresh-badge'));
+  run('--refresh-badge');
+  assert.equal(fs.readFileSync(badge,'utf8'), old);
+  fs.rmSync(path.join(cwd,'CLAUDE.md'));
+  const next = run('--share','--refresh-badge');
+  const updated = fs.readFileSync(badge,'utf8');
+  assert.notEqual(updated,old);
+  assert.ok(updated.includes(next.match(/\d+\/100/)[0]));
+  fs.appendFileSync(badge,'<!-- keep my edit -->');
+  assert.throws(()=>run('--refresh-badge'),/unmanaged/);
+  assert.equal(fs.readFileSync(badge,'utf8'), updated+'<!-- keep my edit -->');
+  fs.rmSync(badge);
+  fs.linkSync(card,badge);
+  assert.throws(()=>run('--refresh-badge'),/unmanaged/);
+  fs.rmSync(badge);
+  if (process.platform !== 'win32') {
+    fs.symlinkSync(card,badge);
+    assert.throws(()=>run('--refresh-badge'),/unmanaged/);
+    assert.throws(()=>run('--card=founder-repo-check.svg'));
+  }
+  assert.equal(fs.readFileSync(card,'utf8'),image);
+  console.log('Anonymous SVG and safe badge refresh passed.');
   console.log('Plan, confirmation, existing files and private exports passed.');
 } finally { fs.rmSync(cwd,{recursive:true,force:true}); }

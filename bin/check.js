@@ -73,6 +73,8 @@ Usage: founder-repo-check [path] [--json] [--min <score>] [--no-color]
   --share       print only anonymous totals
   --html=FILE   save a private HTML report to a new file
   --badge=FILE  save a score badge to a new SVG file
+  --card=FILE   save anonymous totals as a new SVG image
+  --refresh-badge  create or refresh founder-repo-check.svg in the scanned root
   --json        print machine-readable JSON
   --min <n>     exit with code 1 if score < n (for CI)
   --no-color    disable colors`);
@@ -95,12 +97,22 @@ function option(name) {
   if (values.length > 1 || values[0]?.endsWith('=')) invalid('Invalid --'+name);
   return values[0]?.slice(name.length+3);
 }
+const cardIdx = args.indexOf('--card');
+if (cardIdx >= 0) {
+  const name = args[cardIdx + 1];
+  if (!name || name.startsWith('-')) invalid('Expected --card FILE.svg');
+  args.splice(cardIdx, 2, '--card='+name);
+}
+const card = option('card'), refreshBadge = args.includes('--refresh-badge');
+if (card && !/\.svg$/i.test(card)) invalid('Expected --card FILE.svg');
+if (refreshBadge && args.filter(a => a === '--refresh-badge').length > 1)
+  invalid('Repeated --refresh-badge.');
 const apply = option('apply'), html = option('html'), badge = option('badge');
 const modes = ['--plan','--json','--share','init'].filter(a=>args.includes(a)).length + Number(Boolean(apply));
-if (modes > 1 || args.some(a=>a.startsWith('-') && !/^--(plan|no-color|json|share|min|(tools|apply|html|badge)=.+)$/.test(a)))
+if (modes > 1 || args.some(a=>a.startsWith('-') && !/^--(plan|no-color|json|share|min|refresh-badge|(tools|apply|html|badge|card)=.+)$/.test(a)))
   invalid('Invalid or conflicting options. See --help.');
 if (args[0] === 'init' || args.includes('--plan') || apply) {
-  if (html || badge || args.includes('--min')) invalid('Separate template changes from scan options.');
+  if (html || badge || card || refreshBadge || args.includes('--min')) invalid('Separate template changes from scan options.');
   const targets = args.slice(args[0]==='init'?1:0).filter(a=>!a.startsWith('--'));
   if (targets.length>1) invalid('Choose one directory.');
   const target = fs.realpathSync(targets[0] || '.');
@@ -166,6 +178,7 @@ if (minIdx !== -1) {
   if (!Number.isFinite(min)) { console.error('--min needs a number'); process.exit(2); }
 }
 const positional = args.filter((a, i) => !a.startsWith('--') && !(minIdx !== -1 && i === minIdx + 1));
+if (positional.length > 1) invalid('Choose one repository directory.');
 const root = path.resolve(positional[0] || '.');
 if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
   console.error(`Not a directory: ${root}`); process.exit(2);
@@ -175,7 +188,7 @@ const color = !json && process.stdout.isTTY && !args.includes('--no-color') && !
 const c = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
 const green = (s) => c(32, s), red = (s) => c(31, s), yellow = (s) => c(33, s), dim = (s) => c(2, s), bold = (s) => c(1, s);
 
-const { read, exists, listDir } = require('./files')(root);
+const { read, exists, listDir, matchesTarget } = require('./files')(root);
 const firstExisting = (list) => list.find(exists) || null;
 const agentsFile = firstExisting(['AGENTS.md', 'agents.md']);
 const rulesFile = firstExisting(['AI_AGENT_RULES.md', 'docs/AI_AGENT_RULES.md']);
@@ -196,7 +209,7 @@ const rules = [agentsFile, rulesFile, tools.includes('claude') && firstExisting(
   ...(tools.includes('cursor') ? cursorRules.slice(0, 40).map(f => '.cursor/rules/' + f) : [])
 ].filter(Boolean);
 const ruleText = rules.map(read).join('\n');
-const audit = require('./audit')({ read, exists, rules, readme, prTemplate, decisions, tools });
+const audit = require('./audit')({ read, exists, matchesTarget, rules, readme, prTemplate, decisions, tools });
 const blockers = audit.filter(x => x.blocking);
 const agentsText = agentsFile ? read(agentsFile) : '';
 const contextFilled = agentsFile && agentsText.trim().length > 200 &&
@@ -249,7 +262,12 @@ const grade = warnings.length ? 'REVIEW REQUIRED' : score >= 80 ? 'WELL DOCUMENT
 const KIT = 'https://github.com/suppelabs/founder-repo-os-community';
 const SCORECARD = 'https://www.founderrepoos.com/scorecard?utm_source=cli&utm_medium=cli&utm_campaign=kit';
 
-const summary = require('./report')({ html, badge, selected, audit, warnings, score, coverage, grade });
+let summary;
+try {
+  summary = require('./report')({ html, badge, card, refreshBadge, root, selected, audit, warnings, score, coverage, grade });
+} catch (error) {
+  invalid('Export failed: ' + error.message);
+}
 if (args.includes('--share')) console.log(summary);
 else if (json) {
   console.log(JSON.stringify({ root, score, coverage, audit, max: 100, grade, envStatus, possible, earned, tools, branchProtection: 'unchecked',

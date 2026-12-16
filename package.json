@@ -1,6 +1,6 @@
 {
   "name": "founder-repo-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Free AI coding guardrails (AGENTS.md, CLAUDE.md, Cursor rules, Copilot instructions, PR template) plus a zero-dependency CLI that scores your repo.",
   "bin": {
     "founder-repo-check": "bin/check.js"
@@ -15,6 +15,8 @@
     ".github/pull_request_template.md",
     "assets/",
     "examples/review.html",
+    "examples/compare.html",
+    "examples/compare.js",
     "action.yml",
     "docs/",
     "README.md",
@@ -22,7 +24,7 @@
   ],
   "scripts": {
     "check": "node bin/check.js",
-    "test": "node test/check.test.js && node test/community-regressions.test.js && node test/audit.test.js && node test/export.test.js"
+    "test": "node test/check.test.js && node test/community-regressions.test.js && node test/audit.test.js && node test/export.test.js && node examples/compare.js"
   },
   "engines": {
     "node": ">=18"
