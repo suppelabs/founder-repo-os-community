@@ -38,6 +38,27 @@ try {
   assert.equal(check(scan(),'guide-commands'),'fail');
   fs.unlinkSync(path.join(cwd,'package.json'));
   assert.equal(scan().score,49);
+  fs.mkdirSync(path.join(cwd,'tests'));
+  write('tests/test_app.py','raise RuntimeError("never run")');
+  write('tests/app_test.go','package tests');
+  write('AGENTS.md',context+'python3 tests/test_app.py && go test ./tests/...');
+  write('README.md','Run `python -m pytest tests/test_app.py::test_case` and `go test tests/app_test.go`.');
+  const mixed = scan();
+  assert.equal(check(mixed,'agent-commands'),'pass');
+  assert.equal(check(mixed,'guide-commands'),'pass');
+  assert.equal(mixed.audit.length,53);
+  fs.mkdirSync(path.join(cwd,'not_a_script.py'));
+  for (const bad of ['pytest not_a_script.py','go test ./README.md','pytest tests/absent.py', 'python missing.py','go build ./missing','go test missing_test.go']) {
+    write('AGENTS.md',context+bad);
+    const r = scan();
+    assert.equal(check(r,'agent-commands'),'fail');
+    assert.equal(r.score,49);
+  }
+  write('README.md','Run `go test ./not-present/...`.');
+  assert.equal(check(scan(),'guide-commands'),'fail');
+  write('AGENTS.md','python -m mymodule\npytest ../external.py\ngo test ./...\ngo build ./pkg/$NAME\npython /private/file.py');
+  assert.equal(check(scan(),'agent-commands'),'skipped');
+  write('README.md','Run npm run old.');
   write('package.json','{');
   assert.equal(check(scan(),'manifest'),'fail');
   write('package.json','{"scripts":{"test":"npm test"}}');

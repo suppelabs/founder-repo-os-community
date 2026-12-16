@@ -1,6 +1,6 @@
 'use strict';
 // Static checks only. Treat all repository text as untrusted input.
-function audit({ read, exists, rules, readme, prTemplate, decisions, tools }) {
+function audit({ read, exists, matchesTarget, rules, readme, prTemplate, decisions, tools }) {
   const results = [];
   function add(id, label, ok, fix, blocking = false) {
     const status = ok == null ? 'skipped' : ok ? 'pass' : 'fail';
@@ -24,8 +24,9 @@ function audit({ read, exists, rules, readme, prTemplate, decisions, tools }) {
   const instructions = rules.map(read).filter(Boolean);
   const allRules = instructions.join('\n');
   const cmdPattern = /\b(npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+([\w:@./-]+)|((?:test|build|lint|start|dev|typecheck|check)(?:[:_-][\w-]+)?))(?=[\s`"';&|),]|$)/g;
-  const commands = text => Array.from(text.replace(/^```diff[^\n]*\n[\s\S]*?^```/gm, '')
-    .split('\n').filter(line => !/<e\.g\./.test(line)).join('\n').matchAll(cmdPattern), m =>
+  const clean = text => text.replace(/^```diff[^\n]*\n[\s\S]*?^```/gm, '')
+    .split('\n').filter(line => !/<e\.g\./.test(line)).join('\n');
+  const commands = text => Array.from(clean(text).matchAll(cmdPattern), m =>
     ({ manager:m[1], name:(m[2] || m[3]).replace(/\.$/, '') }));
   const ai = commands(allRules);
   const docs = commands(doc || '');
@@ -51,11 +52,39 @@ function audit({ read, exists, rules, readme, prTemplate, decisions, tools }) {
   node('lock-match','Manager agrees with lockfile', pm && found.length ? found.includes(pm) : null,'Reconcile packageManager and lockfile.',true);
   node('runtime-deps','Stable runtime dependency ranges',record(pkg?.dependencies) ?
     !Object.values(pkg.dependencies).some(v => ['*','latest',''].includes(v)) : null,'Review wildcard and latest dependencies.');
-  for (const [source, calls] of [['agent',ai],['guide',docs]]) {
-    const absent = [...new Set(calls.filter(c=>!declared(c.name)).map(c=>c.name))];
-    add(source+'-commands',source==='agent'?'Agent commands exist':'README commands exist',
-      calls.length && (!pkg || rootOnly) ? absent.length === 0 : null,
-      'Compare '+(source==='agent'?'agent instructions':'README')+' with package.json scripts. Replace missing or placeholder commands: '+absent.slice(0,5).join(', '),true);
+  // Check literal root-relative targets only. Never invoke a runtime or resolve modules.
+  const pathCommands = text => {
+    const targets = new Set();
+    const prefix = /(?:^|[`$;&|]|\b[Rr]un |[Tt]est command: )[ \t]*(python3?|pytest|go)[ \t]+([^\n`;&|]+)/gm;
+    for (const [,runner,args] of clean(text).matchAll(prefix)) {
+      const parts = args.trim().split(/[ \t]+/);
+      const go = runner === 'go';
+      if (go && !['build','test'].includes(parts.shift())) continue;
+      const pytest = runner === 'pytest' || (!go && parts[0] === '-m' && parts[1] === 'pytest');
+      if (pytest && runner !== 'pytest') parts.splice(0,2);
+      const arg = parts[0] || '';
+      const target = pytest ? arg.split('::')[0] : arg;
+      if (!/^(?:\.\/)?[\w-][\w./-]*$/.test(target) || target.length > 240 ||
+          target.split('/').includes('..')) continue;
+      if (go && target.startsWith('./') && !target.endsWith('.go')) {
+        const dir = target.replace(/\/\.\.\.$/,'');
+        if (/^\.\/[\w-][\w./-]*$/.test(dir) && !dir.includes('...')) targets.add(dir + '/');
+      } else if (target.endsWith(go ? '.go' : '.py')) targets.add(target);
+    }
+    return [...targets];
+  };
+  for (const [source, calls, text] of [['agent',ai,allRules],['guide',docs,doc || '']]) {
+    const paths = pathCommands(text);
+    const scriptsChecked = calls.length && (!pkg || rootOnly);
+    const absent = scriptsChecked ? [...new Set(calls.filter(c=>!declared(c.name)).map(c=>c.name))] : [];
+    const missing = paths.slice(0,128).filter(p=>!matchesTarget(p));
+    const fixes = [];
+    if (paths.length > 128) fixes.push('More than 128 command paths. Review remaining targets manually.');
+    if (absent.length) fixes.push('Compare instructions with package.json scripts. Replace missing or placeholder commands: '+absent.slice(0,5).join(', '));
+    if (missing.length) fixes.push('Check '+missing.length+' missing or inaccessible Python or Go target(s) relative to the repository root.');
+    const evaluated = calls.length ? scriptsChecked : paths.length > 0;
+    add(source+'-commands',(source==='agent'?'Agent':'README')+' command declarations and paths',
+      fixes.length ? false : evaluated || null, fixes.join(' '),true);
   }
   node('command-manager','Documented package manager matches',list.length && pm ? list.every(c => c.manager === pm) : null,
     'Use the declared package manager in examples.');

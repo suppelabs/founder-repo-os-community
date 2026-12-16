@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>Which command belongs in AGENTS.md? · Founder Repo Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(20px,5vw,70px);max-width:970px;background:#0a100f;color:#f5fff9;font:17px/1.5 system-ui}header{font-weight:bold;letter-spacing:.08em;font-size:13px;color:#ceff55}h1{font-size:clamp(34px,6vw,65px);letter-spacing:-.055em;line-height:1.04}p{color:#bed0c6}section{border:1px solid #43584e;padding:clamp(16px,4vw,36px);border-radius:18px;background:#111b17;margin:22px 0}button{color:inherit;background:transparent;border:1px solid #51685b;border-radius:10px;padding:12px 16px;font:inherit;cursor:pointer;margin:3px}button[aria-pressed=true]{color:#102015;background:#ceff55}code{display:block;color:white;overflow-wrap:anywhere}strong{font-size:2rem;color:#ffd299}strong.ok{color:#ceff55}button:focus-visible{outline:3px solid #78caff;outline-offset:2px}
+</style>
+<header>FOUNDER REPO CHECK &nbsp; / &nbsp; OFFLINE DEMO</header>
+<h1>Which command belongs in AGENTS.md?</h1>
+<p>Choose a project. Switch the instruction and see which file or script the checker can find.</p>
+<div id="stack" role="group" aria-label="Sample project"></div>
+<section><code id="file"></code><p>Proposed instruction</p><div id="options" role="group" aria-label="Command"></div>
+<div aria-live="polite"><p><strong id="score"></strong></p><span id="detail"></span></div></section>
+<p>Sample readiness scores from three temporary Git repositories. No tests run in this page. A matching name cannot prove the test passes or covers the intended behavior.</p>
+<p>Reproduce from the kit folder with <code>node examples/compare.js</code></p>
+<script>
+const data=[
+ ['Node','package.json → scripts.test = "node --test"','npm run smoke','npm test'],
+ ['Python','test_cart.py','pytest missing.py','pytest test_cart.py'],
+ ['Go','cart_test.go','go test missing_test.go','go test cart_test.go']
+];
+const byId=id=>document.getElementById(id);
+function choose(id,labels,onChange){
+ const buttons=labels.map((text,i)=>{
+  const b=document.createElement('button');b.textContent=text;
+  b.onclick=()=>{buttons.forEach((v,n)=>v.setAttribute('aria-pressed',String(i===n)));onChange(i)};
+  return b;
+ });
+ byId(id).replaceChildren(...buttons);buttons[0].click();
+}
+choose('stack',data.map(x=>x[0]),i=>{
+ byId('file').textContent='Available in this project · '+data[i][1];
+ choose('options',data[i].slice(2),n=>{
+ byId('score').textContent=n?'95 / 100':'49 / 100';
+ byId('score').classList.toggle('ok',Boolean(n));
+ byId('detail').textContent=n?'Target found. Run the intended test before opening the pull request.':'Target missing. Check the project’s actual test name before changing the instructions.';
+ });
+});
+</script></html>

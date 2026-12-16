@@ -2,6 +2,12 @@
 
 All notable public documentation updates for this repository are recorded here.
 
+## 0.3.0
+
+- Check simple Python and Go test targets alongside JavaScript scripts without executing repository code.
+- Export an anonymous SVG score card and refresh a managed badge locally.
+- Compare three reproducible examples offline and review the public roadmap.
+
 ## 0.2.0
 
 - Separate setup coverage from readiness. Review CI thresholds before upgrading.
