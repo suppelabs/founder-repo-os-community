@@ -22,6 +22,11 @@ try {
   assert.ok(fs.readFileSync(path.join(cwd,'result.svg'),'utf8').includes('aria-label'));
   const page = fs.readFileSync(path.join(cwd,'result.html'),'utf8');
   assert.ok(page.includes('Next steps') && !page.includes('<script') && !page.includes(cwd));
+  for (const id of ['tasks','areas','audit']) {
+    assert.ok(page.includes('for="'+id+'"') && page.includes('id="'+id+'"'));
+  }
+  assert.ok(page.includes('START HERE') && page.includes('Score breakdown'));
+  assert.doesNotMatch(page,/<(?:script|iframe|img|link)\b/i);
   assert.throws(()=>run('--html=result.html'));
   assert.throws(()=>run('--apply='));
   assert.throws(()=>run('--plan','--share'));
@@ -45,6 +50,9 @@ try {
   run('--refresh-badge');
   assert.equal(fs.readFileSync(badge,'utf8'), old);
   fs.rmSync(path.join(cwd,'CLAUDE.md'));
+  run('--refresh-badge');
+  assert.equal(fs.readFileSync(badge,'utf8'), old, 'An unused optional tool is neutral');
+  fs.writeFileSync(path.join(cwd,'CLAUDE.md'),'# Placeholder');
   const next = run('--share','--refresh-badge');
   const updated = fs.readFileSync(badge,'utf8');
   assert.notEqual(updated,old);

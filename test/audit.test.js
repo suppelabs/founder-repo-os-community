@@ -13,13 +13,62 @@ try {
   write('.gitignore','.env\n');
   write('README.md','Local demo app for pull request review. '.repeat(5));
   run('init');
-  write('package.json',JSON.stringify({scripts:{test:'node --test', build:'echo build', lint:'echo lint'}}));
+  write('package.json',JSON.stringify({scripts:{test:'node --test', build:'tsc', lint:'eslint .'}}));
   const context = 'Use this repository to review proposed changes. Document the expected result and the exact command, include failure details and ask the maintainer to approve before merging any changes to the main branch.\nTest command: ';
   write('AGENTS.md',context+'npm test');
   const first=scan();
-  assert.equal(first.score,95);
-  assert.equal(first.audit.length,53);
-  assert.equal(new Set(first.audit.map(x=>x.id)).size,53);
+  assert.equal(first.coverage,95);
+  assert.equal(first.readiness.cap,79);
+  assert.ok(first.score < 80);
+  assert.deepEqual(first.readiness.groups.map(g=>g.weight),[20,20,20,15,15,10]);
+  assert.equal(first.audit.length,55);
+  assert.equal(new Set(first.audit.map(x=>x.id)).size,55);
+  for (const test of ['node --test || true','node --test; exit 0','node -e "console.log(42)"','echo ok','printf "ok"','exit 1','true','node missing.js','node --test missing.mjs',
+    'npm run missing','npm run inner','echo ready && exit 1','node -e "process.exit(0)"',' ']) {
+    write('package.json', JSON.stringify({scripts:{test, inner:'npm test'}}));
+    const r=scan();
+    assert.equal(r.score,49,test);
+    assert.equal(check(r,'agent-commands'),'fail',test);
+    assert.equal(r.coverage,95);
+  }
+  write('test.js','console.log("assert.ok(true)") // assert.equal(1,1)');
+  write('package.json',JSON.stringify({scripts:{test:'node --test'}}));
+  const evidence=(r,id)=>r.readiness.groups.flatMap(g=>g.evidence).find(x=>x.id===id).state;
+  assert.equal(evidence(scan(),'assertions'),'needs review');
+  write('test.js','const assert=require("node:assert"); assert.ok(1);');
+  assert.equal(evidence(scan(),'assertions'),'verified');
+  write('package.json',JSON.stringify({scripts:{test:'vitest run'}}));
+  assert.equal(evidence(scan(),'runner'),'needs review');
+  write('package.json',JSON.stringify({scripts:{test:'vitest run'},devDependencies:{vitest:'^2'}}));
+  assert.equal(evidence(scan(),'runner'),'verified');
+  const blanks={'CLAUDE.md':'claude','.github/copilot-instructions.md':'copilot',
+    '.github/pull_request_template.md':'PR template','docs/DECISIONS.md':'decisions',
+    'docs/REVIEW_CHECKLIST.md':'checklist'};
+  const originals=Object.keys(blanks).map(f=>[f,fs.readFileSync(path.join(cwd,f),'utf8')]);
+  for (const [f] of originals) write(f,'# Title only');
+  const blank=scan();
+  for (const id of Object.values(blanks)) assert.equal(evidence(blank,id),'failed');
+  assert.ok(blank.score<first.score);
+  for (const [f,text] of originals) write(f,text);
+  write('test.js','throw Error("do not run")');
+  for (const test of ['node test.js','node --test','echo start && npm run real','NODE_ENV=test vitest run']) {
+    write('package.json', JSON.stringify({scripts:{test, real:'jest'}}));
+    const partial = scan();
+    assert.equal(partial.coverage,95,test);
+    assert.equal(partial.readiness.cap,79,test);
+    assert.ok(partial.score < 80,test);
+  }
+  write('package.json', JSON.stringify({scripts:{test:'echo ok',pretest:'jest'}}));
+  assert.equal(check(scan(),'test'),'skipped');
+  write('package.json', JSON.stringify({scripts:{test:'node --test || exit 1'}}));
+  assert.equal(check(scan(),'agent-commands'),'pass');
+  write('package.json',JSON.stringify({scripts:{test:'node --test', build:'tsc', lint:'eslint .'}}));
+  const rule='.cursor/rules/fixture.mdc';
+  write(rule,'---\nalwaysApply: sometimes\n---\n');
+  assert.equal(scan().score,49);
+  write(rule,'---\nalwaysApply: false # explicit\n---\nalwaysApply: sometimes\n');
+  assert.equal(scan().readiness.cap,79);
+  fs.unlinkSync(path.join(cwd,rule));
   for (const bad of ['npm run nonexistent','pnpm test:missing','yarn run missing','bun run missing','npm run toString']) {
     write('AGENTS.md',context+bad);
     const r=scan();
@@ -29,10 +78,10 @@ try {
   }
   assert.throws(()=>run('--min','80'),{status:1});
   write('AGENTS.md',context+'npm run build && npm run lint');
-  assert.equal(scan().score,95);
+  assert.equal(scan().readiness.cap,79);
   write('CLAUDE.md','Always push to main');
   assert.equal(check(scan(),'conflict-push'),'fail');
-  assert.equal(JSON.parse(run('--tools=codex','--json')).score,94);
+  assert.equal(JSON.parse(run('--tools=codex','--json')).coverage,94);
   write('README.md','See [setup](gone.md). Run npm run old.');
   assert.equal(check(scan(),'links'),'fail');
   assert.equal(check(scan(),'guide-commands'),'fail');
@@ -46,7 +95,7 @@ try {
   const mixed = scan();
   assert.equal(check(mixed,'agent-commands'),'pass');
   assert.equal(check(mixed,'guide-commands'),'pass');
-  assert.equal(mixed.audit.length,53);
+  assert.equal(mixed.audit.length,55);
   fs.mkdirSync(path.join(cwd,'not_a_script.py'));
   for (const bad of ['pytest not_a_script.py','go test ./README.md','pytest tests/absent.py', 'python missing.py','go build ./missing','go test missing_test.go']) {
     write('AGENTS.md',context+bad);
@@ -66,5 +115,5 @@ try {
   write('package.json','{"workspaces":["apps/*"]}');
   assert.equal(check(scan(),'workspace'),'fail');
   assert.equal(check(scan(),'guide-commands'),'skipped');
-  console.log('Audit checks passed. Valid 95, missing 49.');
+  console.log('Audit checks passed. Static evidence and blockers verified.');
 } finally {fs.rmSync(cwd,{recursive:true});}

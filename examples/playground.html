@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Fix a broken test command · Founder Repo Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f6ef;background:#0a0e0e;font:16px/1.55 system-ui,sans-serif;--lime:#dbff47;--edge:#303936}main{max-width:1060px;margin:auto;padding:28px 5%}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{font-weight:750;letter-spacing:-.03em}header b{color:var(--lime);padding-right:7px}small,code,.label{font:13px/1.6 ui-monospace,monospace}small,p{color:#b4bfbb}h1{font-size:clamp(36px,6vw,68px);line-height:1.04;letter-spacing:-.065em;margin:52px 0 16px;max-width:800px}em{color:var(--lime);font-style:normal}p{max-width:650px;margin:0 0 25px}button{border:1px solid var(--edge);background:none;color:inherit;border-radius:10px;font:inherit;cursor:pointer;padding:10px 18px;font-weight:600}button:hover,button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}button[aria-pressed=true]{color:var(--lime);background:#243021;border-color:#536633}nav{justify-content:start;gap:7px}section{display:grid;grid-template-columns:1.6fr 1fr;border:1px solid var(--edge);border-radius:20px;background:#131918;margin:18px 0 30px;overflow:hidden}article,aside{padding:clamp(20px,3vw,34px);min-width:0}aside{background:radial-gradient(ellipse at 100% 0,#223126,transparent 90%);border-left:1px solid var(--edge)}.label{letter-spacing:.08em;text-transform:uppercase;color:#b4bfbb}h2{font-size:24px;line-height:1.2;letter-spacing:-.03em;margin:14px 0 10px}code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#0b100f;border-radius:6px;color:#dce7df}#original{color:#ffb5a4;background:#301e1a}#next{color:var(--lime);background:#23301d;margin-top:5px}#value{font-size:70px;letter-spacing:-.07em;font-weight:650}progress{width:100%;height:9px;accent-color:var(--lime);margin:0 0 20px}#act{background:var(--lime);color:#141912;width:100%;margin-top:13px}#status{min-height:50px;margin:0;font-size:15px}details{margin-top:20px}summary{cursor:pointer}details code{margin-top:10px}footer{border-top:1px solid var(--edge);padding:20px 0}footer code{padding:0}a{color:var(--lime)}@media(max-width:680px){section{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--edge)}h1{margin-top:32px}button{font-size:14px;padding:10px 14px}#value{font-size:48px}}@media(prefers-reduced-motion:no-preference){#next{animation:appear .3s ease}section{animation:appear .45s ease} @keyframes appear{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<main><header><span><b>■</b> FOUNDER REPO CHECK</span><small>FREE / OFFLINE DEMO</small></header>
+<h1>Would your AI run<br><em>the right test?</em></h1>
+<p>Choose a sample project. Spot the broken instruction, review the change and see how one fix affects its readiness score.</p>
+<nav aria-label="Sample project"><button>Node.js</button><button>Python</button><button>Go</button></nav>
+<section><article><span class="label">AGENTS.md · line 2</span><h2 id="heading"></h2><p id="reason"></p>
+<code id="original"></code><code id="next"></code>
+<details><summary>Inspect the project evidence</summary><code id="proof"></code></details></article>
+<aside aria-live="polite"><div class="label">Readiness score</div><span id="value"></span> / 100
+<progress id="meter" aria-label="Readiness score" max="100"></progress><p id="status"></p><button id="act"></button></aside></section>
+<p>Recorded results from three disposable projects. This demo changes no files. The check confirms a command or file exists. Run the tests separately to verify behavior.</p>
+<section aria-label="Permission review"><article><span class="label">02 / MCP · SAMPLE CONFIGURATION</span>
+<h2>Would you approve every tool?</h2>
+<p>A local server asks to run tools without asking first. Choose the access you would keep.</p>
+<code id="policy"></code>
+<div class="row" style="margin-top:16px"><button id="all" aria-pressed="true">All tools</button><button id="ask" aria-pressed="false">Ask first</button></div></article>
+<aside aria-live="polite"><div class="label">Permission review</div><h2 id="decision"></h2><p id="impact"></p><small>Illustrative preview · No settings changed</small></aside></section>
+<footer><span>Check your own repository for free</span><div class="row"><code>npx founder-repo-check</code><button id="copy">Copy</button></div></footer>
+<small>The command runs the public npm release. This preview shows the local development build.</small></main>
+<script>
+const data=[
+ ['npm run smoke','npm test',79,'The package defines a test script but has no smoke script.','package.json\n"scripts": { "test": "node --test", "build": "tsc", "lint": "eslint ." }'],
+ ['pytest missing.py','pytest test_cart.py',81,'The instructions point to a missing file. The cart test lives in test_cart.py.','test_cart.py\ndef test_empty_cart():\n    assert sum([]) == 0'],
+ ['go test missing_test.go','go test cart_test.go',81,'The command names a file that does not exist. Use the actual Go test file.','cart_test.go\npackage cart\nimport "testing"\nfunc TestEmpty(t *testing.T) { if len([]int{}) != 0 { t.Fail() } }']
+];
+const el=id=>document.getElementById(id),tabs=[...document.querySelectorAll('nav button')];
+let index=0,applied=false;
+function render(){
+ const [old,updated,score,reason,evidence]=data[index];
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ el('heading').textContent=applied?'Test instruction corrected':'Broken test command';
+ el('reason').textContent=applied?'The new instruction matches the project. Other readiness checks still apply.':reason;
+ el('original').hidden=applied;el('original').style.display=applied?'none':'block';
+ el('original').textContent='− Test command: '+old;el('next').textContent=(applied?'':'+ ')+'Test command: '+updated;
+ el('proof').textContent=evidence;el('meter').value=applied?score:49;el('value').textContent=el('meter').value;
+ el('status').textContent=applied?'+'+(score-49)+' points · Instruction verified':'One blocking issue caps the score at 49.';
+ el('act').textContent=applied?'Undo sample fix':'Try this fix →';
+}
+tabs.forEach((b,i)=>b.onclick=()=>{index=i;applied=false;render()});
+el('act').onclick=()=>{applied=!applied;render()};
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText('npx founder-repo-check');el('copy').textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents(document.querySelector('footer code'));getSelection().removeAllRanges();getSelection().addRange(r);el('copy').textContent='Press Ctrl/Cmd+C'}};
+function review(ask){
+ el('policy').textContent=JSON.stringify({command:'example',autoApprove:ask?[]:['*']},null,2);
+ el('all').setAttribute('aria-pressed',String(!ask));
+ el('ask').setAttribute('aria-pressed',String(ask));
+ el('decision').textContent=ask?'Wildcard removed':'Broad approval';
+ el('impact').textContent=ask?'This list no longer preapproves any tool. Verify your client settings before running the server.':'A wildcard may allow new tools without review. Try asking for confirmation first.';
+}
+el('all').onclick=()=>review(false);
+el('ask').onclick=()=>review(true);
+review(false);
+render();
+</script></html>

@@ -6,6 +6,40 @@
 
 **Would your AI assistant run a test that actually exists?** Check the instructions your team relies on before the next pull request. Free, MIT licensed, no signup. The installed scanner works offline and never runs your project's scripts.
 
+[Try the offline playground](examples/playground.html) · [Editor & language server](editor/README.md)
+
+## Start here · local preview
+
+**No project needed.** Open [the playground](examples/playground.html) and change the sample test command. No sign-in or installation.
+
+With Node.js 18+ installed, open a terminal in the extracted kit and try the same check in memory.
+
+    node bin/check.js --demo
+
+To review your own project, replace the example folder below with its path. On a Mac, you can drag the folder into Terminal after typing the command and a space.
+
+    node bin/check.js --start "../my project"
+
+The short report shows up to three priorities. Open the first file it names, review the suggestion and repeat the check. The scanner never edits files in this mode.
+
+### Other ways to start
+
+Open **examples/playground.html** for the test command and permission demos.
+For a real read-only check, run this from the extracted source directory with Node.js 18+ and Git.
+
+```sh
+node bin/first.js ../my-project
+```
+
+See up to three priorities, then run `node bin/check.js ../my-project` for the full report.
+Review advice before changing a project. No command in the project is executed.
+
+[Offline installation and history](docs/preview-019.md) · [Editor recipes](editor/integrations/README.md)
+
+## Public release
+
+The public npm command may install an older version.
+
 **Run from your repository root** with Node.js 18+, npm and Git. The first run may ask to download [Founder Repo Check from npm](https://www.npmjs.com/package/founder-repo-check). The default scan leaves your files unchanged.
 
 ```sh
@@ -14,11 +48,48 @@ npx founder-repo-check
 
 ![Example showing a missing smoke script, the package manifest and a manual correction](assets/check.svg)
 
-In our test fixture, a nonexistent script drops readiness from 95 to 49. Check that the replacement covers the intended behavior before editing. A declared script can still fail.
+In the local 0.11.0 Node example, correcting the command lifts readiness from 49 to 79. No test assertions have been found yet. Check that the replacement covers the intended behavior before editing. A declared script can still fail.
 
 [Try the local check](#check-first) · [See a review example](#keep-the-test-that-actually-runs) · [Choose a setup](#choose-a-setup)
 
 **Try a review before touching your repo.** [Download the kit ZIP](https://github.com/suppelabs/founder-repo-os-community/archive/refs/heads/main.zip), extract it and open `examples/review.html` in your browser. Review three fictional changes and copy a sample summary for a teammate. Everything works offline. GitHub’s file view shows the source.
+
+## Source candidate · 0.4.0
+
+Check Amazon Q and Continue Markdown rules for empty instructions, merge markers and potential credentials. Preview a shared policy with `node bin/check.js . --sync --tools=amazonq,continue`. Review the diff before confirming. The default sync targets stay unchanged.
+
+The GitHub Action lists failing checks and next steps without printing repository content. [Reproduce the command benchmark](benchmark/holdout/README.md).
+
+
+Check a project repeatedly while editing it. From the source checkout run the following command and press Enter after each edit. Type q to quit.
+
+~~~sh
+node bin/check.js --repeat ../my-project
+~~~
+
+On macOS you can add --apple-git immediately after --repeat to select the system developer tools Git once. The initial startup takes longer than subsequent requests. [See the read-only workflow](docs/LOCAL-CHECK.md).
+
+Check whether a failed test can be hidden by a later command. Compare instructions for overlapping project folders. Check local README links without fetching remote pages. Run the portable smoke suite with npm run test:portable.
+
+Check whether common shell fallbacks hide failed tests. Separate direct instructions from Markdown quotations and comments. Compare changes to individual MCP server settings without listing their names or values in the snapshot.
+
+Find opposing rules with file and line references. Review local MCP settings, Markdown, EditorConfig and llms.txt. Import instructions with a preview and compare two scans without sending your code anywhere.
+
+~~~sh
+node bin/check.js ../my-app --snapshot=before.json
+# After making changes
+node bin/check.js ../my-app --baseline=before.json --html=changes.html --fail-on-new
+~~~
+
+See [supported inputs and limits](docs/LOCAL-CHECK.md) before using the comparison in CI.
+
+Run `node bin/check.js ../my-app --html=review.html` and open the new local file. Start with the highest priority issue. Switch to Scoring for deductions and Evidence for manual checks. No external scripts or services are needed.
+
+Read common Markdown, reStructuredText and AsciiDoc README files. Identify test declarations and assertion patterns in Java, C#, PHP, Ruby and Swift. Preview missing pull request questions and checklist prompts with `--fix`. Review the diff before confirming.
+
+Run `node bin/check.js ../my-app --explain` to see which evidence affects the score, how many points each finding costs and what to check next. A project can omit optional tool integrations. A placeholder in an existing instruction file still matters. Rust projects now get a separate Cargo summary. Review scores after upgrading before using a CI threshold.
+
+From this checkout, run `node bin/check.js ../my-app --fix` to preview a review checklist and common rules. Use `--sync` to preview sharing your chosen policy across four coding tools. Both require a separate confirmation to write. [See the workflow, scoring and benchmark](docs/LOCAL-CHECK.md). The npm command above uses the published version.
 
 ## Keep the test that actually runs
 
@@ -37,6 +108,12 @@ Add one question to your existing pull request template.
 
 That is a useful first change even if you never install the rest of the kit.
 
+## When a test script exists but proves nothing
+
+In 0.4.0, a root test script containing only \`echo ok\`, \`exit 1\` or \`node missing.js\` (when the file is absent) caps readiness at 49. Simple chains and local package-script aliases are checked for missing targets and cycles. A bare \`node --test\` can still discover zero tests. Run the intended suite yourself and read its output.
+
+The checks inspect literal commands only. Complex shell syntax and lifecycle hooks may need manual review. Inspection stops at 16 nested scripts, 32 chained steps, 4,096 characters per body or 256 inspections. A limit can require review. The scanner never executes repository scripts. Cursor rules also get a narrow check for an unquoted boolean in a top-level \`alwaysApply\` field. This is not a full YAML parser.
+
 ## Pick one change
 
 [Download the free templates](https://github.com/suppelabs/founder-repo-os-community/archive/refs/heads/main.zip) or open the file that solves your problem. You can use the examples without installing the CLI.
@@ -51,7 +128,7 @@ The kit also includes a shared rule file, a review checklist and instructions fo
 
 ## Check first
 
-For a repeatable scan, pin the [reviewed release](https://github.com/suppelabs/founder-repo-os-community/releases/tag/v0.3.0) and run it from your project root.
+To reproduce the earlier [v0.3.0 release](https://github.com/suppelabs/founder-repo-os-community/releases/tag/v0.3.0), run this from your project root. For the new checks in the 0.11.0 source, use the local CLI from a reviewed checkout until the package is published.
 
 ```sh
 npx founder-repo-check@0.3.0
@@ -90,7 +167,7 @@ Already have the ZIP? Use `node /path/to/kit/bin/check.js` in place of the npx c
 
 ### Read the result
 
-- **Setup coverage** measures the weighted fraction of selected checks that passed, rounded to 100. Project context carries 25 points before normalization. The check looks for length, test-related language and common placeholders. The scanner compares common npm, pnpm, Yarn and Bun script references with the root package manifest. It skips workspace-wide inference. Scan individual packages separately.
+- **Setup coverage** measures the weighted fraction of selected checks that passed, rounded to 100. Project context carries 25 points before normalization. The check looks for length, test-related language and common placeholders. The scanner compares common npm, pnpm, Yarn and Bun script references with the root package manifest. Simple named workspace commands can be checked against a local member manifest. Inspect ambiguous selectors in the target package.
 - **Review required** flags missing context, unknown Git state or a tracked or exposed root .env. Review warnings even when the numeric score is high. A local Git exclusion may come from global rules that teammates do not have.
 - **Automation** supports `--json`, `--no-color`, a target directory and `--min 80`. The threshold applies only to the number. For a strict gate inspect warnings separately. JSON contains your local path. Keep it private.
 - **Scope** excludes Git history, branch protection, secret contents and actual agent behavior. This version changes scoring. Recheck old thresholds before use.
@@ -109,7 +186,7 @@ node bin/check.js ../my-app --share
 
 - **Preview** shows the text of missing templates. To add them, replace `--plan` with the printed `--apply=…` argument. The hash binds the target, selected tools and proposed files. Existing files are never replaced. Inspect the result before committing. A filesystem error can leave partial additions. The earlier explicit `init` command still installs directly.
 - **Report** writes new files only. Use fresh filenames each time. HTML can contain script names. Keep it private. Share only the optional totals line or SVG if you choose. Nothing is posted for you.
-- **Coverage** uses 13 weighted checks with all tools selected. 53 additional diagnostics cover scripts, documentation, instructions and review practices. Some do not apply to every repo. They are reported separately. Blocking findings such as contradictory instructions, missing referenced scripts or an exposed root .env cap readiness at 49. Other findings are advisory.
+- **Coverage** uses 13 weighted checks with all tools selected. 55 additional diagnostics cover scripts, documentation, instructions and review practices. Some do not apply to every repo. They are reported separately. Blocking findings such as contradictory instructions, missing referenced scripts or an exposed root .env cap readiness at 49. Other findings affect six weighted groups. Unverified test evidence caps readiness at 79.
 - **Limits** include English pattern matching, up to 40 Cursor rules, and a 512 KiB read limit per document. Command examples may trigger false positives. A high score cannot certify security.
 
 ## Share only the result

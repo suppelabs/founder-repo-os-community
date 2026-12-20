@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'frc-cargo-'));
+const write=(p,text)=>{fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.writeFileSync(path.join(root,p),text);};
+const scan=()=>JSON.parse(require('node:child_process').execFileSync(process.execPath,[path.resolve(__dirname,'../bin/check.js'),root,'--json']));
+try {
+  assert.equal(scan().readiness.groups[0].applicable,false);
+  write('Cargo.toml','[workspace]\nmembers = ["crates/*"]');
+  write('crates/core/Cargo.toml','[package]\nname="core"');
+  write('crates/core/src/lib.rs','// #[test]\n/* #[test] */\nfn main() { assert!(true); }');
+  let r=scan().readiness;
+  assert.equal(r.stack,'Rust');
+  assert.equal(r.cargo.tests,0);
+  assert.equal(r.cargo.manifests,2);
+  assert.equal(r.cargo.assertions,false);
+  write('crates/core/src/lib.rs','#[cfg(test)]\nmod tests {\n #[test]\n fn add(){assert_eq!(2+2,4);}\n}');
+  write('crates/core/tests/request.rs','#[tokio::test(flavor = "current_thread")]\nasync fn request() {assert!(true);}');
+  write('target/test.rs','#[test]\nfn skip() {panic!()}');
+  write('vendor/other.rs','#[test]\nfn skip() {}');
+  r=scan().readiness;
+  assert.equal(r.cargo.tests,2);
+  assert.equal(r.cargo.assertions,true);
+  assert.match(r.recommendation,/cargo test --workspace/);
+  assert.ok(r.groups[0].applicable);
+  assert.ok(r.deductions.every(d=>d.advice && d.points>0));
+  assert.ok(Math.abs(100-r.deductions.reduce((sum,x)=>sum+x.points,0)-r.raw)<0.6);
+  assert.ok(!r.deductions.some(x=>['claude','cursor','copilot'].includes(x.id)));
+  write('CLAUDE.md','# Empty');
+  assert.ok(scan().readiness.deductions.some(x=>x.id==='claude'));
+  console.log('Cargo, nested test attributes, ignored directories and score accounting passed.');
+} finally {fs.rmSync(root,{recursive:true,force:true});}
