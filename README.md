@@ -22,7 +22,7 @@ npx founder-repo-check@0.4.0 --demo
 
 ![AGENTS.md asks for a missing smoke script. The package defines a test script. Check its purpose before editing the guide.](assets/check.svg)
 
-In the demo, `AGENTS.md` says to run `npm run smoke`, but `package.json` only lists `test`. In your own project, check which suite the team intended. If `npm test` covers it, update the instruction, run the suite yourself and scan again. If the smoke suite is a separate check, restore its missing script.
+In the demo, `AGENTS.md` refers to a missing `smoke` script, but `package.json` only lists `test`. In your own project, check which suite the team intended. If `npm test` covers it, update the instruction, run the suite yourself and scan again. If the smoke suite is a separate check, restore its missing script.
 
 ## Read the results
 
@@ -53,6 +53,39 @@ Review each preview on a clean branch. To write changes, repeat the command with
 > Which check did you run, what did it show, and what remains untested?
 
 [Local checks, comparisons and limits](docs/LOCAL-CHECK.md) · [Editor integrations](editor/integrations/README.md) · [GitHub Action](action.yml) · [Example workflow](.github/workflows/check.yml)
+
+## Check pull requests
+
+Add this job to a GitHub Actions workflow triggered by `pull_request`. It uses read-only access and pins the checker to the reviewed v0.4.0 release. Start with a minimum of zero to see reports before you decide which score should block a pull request.
+
+```yaml
+name: Review AI instructions
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: suppelabs/founder-repo-os-community@de570122c308bab313e41e0a2d49a32775a4620a
+        with:
+          minimum: '0'
+```
+
+## Configuration and limitations
+
+Run `npx founder-repo-check@0.4.0 --help` for tool selection and output options. The score is a review aid. It cannot verify branch protection, certify security or prove that a test passed. See the [benchmark protocol](benchmark/README.md) for the scope of the comparison.
+
+## Contributing and support
+
+For development, clone this repository and run `npm test` with Node.js 24 and Git. The JavaScript CLI needs no build step. For support, [open an issue](https://github.com/suppelabs/founder-repo-os-community/issues) with a minimal fictional example and the version you used. Remove private data. Report security issues through [the private process](SECURITY.md).
 
 ## Free or guided setup?
 
