@@ -1,0 +1,12 @@
+vim.cmd("filetype on")
+dofile("frc.lua")
+vim.cmd("edit testproj/package.json")
+vim.cmd("edit testproj/AGENTS.md")
+local function errors()
+ return #vim.diagnostic.get(0)
+end
+assert(vim.wait(7000,function() return errors()==1 end),"missing diagnostic")
+assert(vim.diagnostic.get(0)[1].code=="agent-commands")
+vim.api.nvim_buf_set_lines(0,0,-1,false,{"Run npm run qa"})
+assert(vim.wait(4000,function() return errors()==0 end),"stale finding")
+print("NEOVIM_OK")

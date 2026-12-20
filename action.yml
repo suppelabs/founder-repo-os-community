@@ -9,6 +9,7 @@ runs:
   steps:
     - shell: bash
       env:
+        FRC_ACTION_SUMMARY: '1'
         MINIMUM: ${{ inputs.minimum }}
       run: |
         set -euo pipefail

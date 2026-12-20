@@ -1,9 +1,11 @@
 {
   "name": "founder-repo-check",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Free AI coding guardrails (AGENTS.md, CLAUDE.md, Cursor rules, Copilot instructions, PR template) plus a zero-dependency CLI that scores your repo.",
   "bin": {
-    "founder-repo-check": "bin/check.js"
+    "founder-repo-check": "bin/check.js",
+    "founder-repo-check-lsp": "bin/language-server.js",
+    "frc-start": "bin/first.js"
   },
   "files": [
     "bin/",
@@ -20,11 +22,16 @@
     "action.yml",
     "docs/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "examples/playground.html",
+    "editor/integrations/"
   ],
   "scripts": {
     "check": "node bin/check.js",
-    "test": "node test/check.test.js && node test/community-regressions.test.js && node test/audit.test.js && node test/export.test.js && node examples/compare.js"
+    "test": "node test/release040.test.js && node test/check.test.js && node test/community-regressions.test.js && node test/audit.test.js && node test/export.test.js && node examples/compare.js && node test/changes.test.js && node test/detection.test.js && node test/recovery.test.js && node test/backup-race.test.js && node test/context.test.js && node test/calibration.test.js && node test/extended.test.js && node test/actionable.test.js && node test/config.test.js && npm run test:portable && node test/stream.test.js && node test/editor.test.js && node test/review.test.js && node test/agent-config.test.js",
+    "benchmark": "node test/benchmark.js",
+    "test:reference": "node benchmark/oracle.js && node benchmark/independent.js",
+    "test:portable": "node test/portable.test.js && node test/scope.test.js && node test/flow.test.js"
   },
   "engines": {
     "node": ">=18"

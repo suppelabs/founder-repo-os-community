@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const kit = path.resolve(__dirname, '../bin/check.js');
 const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'founder-examples-'));
 const pairs = [
-  ['Node', 'npm run smoke', 'npm test', 'package.json', JSON.stringify({scripts:{test:'node --test', build:'echo build', lint:'echo lint'}})],
+  ['Node', 'npm run smoke', 'npm test', 'package.json', JSON.stringify({scripts:{test:'node --test', build:'tsc', lint:'eslint .'}})],
   ['Python', 'pytest missing.py', 'pytest test_cart.py', 'test_cart.py', 'def test_empty_cart():\n    assert sum([]) == 0\n'],
   ['Go', 'go test missing_test.go', 'go test cart_test.go', 'cart_test.go', 'package cart\nimport "testing"\nfunc TestEmpty(t *testing.T) { if len([]int{}) != 0 { t.Fail() } }\n']
 ];

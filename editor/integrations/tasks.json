@@ -1,0 +1,10 @@
+[
+  {
+    "label": "Founder Repo Check · Review workspace",
+    "command": "founder-repo-check",
+    "args": ["."],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false
+  }
+]

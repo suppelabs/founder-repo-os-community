@@ -31,7 +31,7 @@ function choose(id,labels,onChange){
 choose('stack',data.map(x=>x[0]),i=>{
  byId('file').textContent='Available in this project · '+data[i][1];
  choose('options',data[i].slice(2),n=>{
- byId('score').textContent=n?'95 / 100':'49 / 100';
+ byId('score').textContent=n?[79,81,81][i]+' / 100':'49 / 100';
  byId('score').classList.toggle('ok',Boolean(n));
  byId('detail').textContent=n?'Target found. Run the intended test before opening the pull request.':'Target missing. Check the project’s actual test name before changing the instructions.';
  });

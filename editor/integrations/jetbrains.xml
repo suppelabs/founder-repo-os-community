@@ -1,0 +1,9 @@
+<toolSet name="Founder Repo Check">
+  <tool name="Review repository" description="Read-only local repository report" showInMainMenu="true" showInEditor="true" showInProject="true" showInSearchPopup="false" disabled="false" useConsole="true" synchronizeAfterRun="false">
+    <exec>
+      <option name="COMMAND" value="founder-repo-check" />
+      <option name="PARAMETERS" value="." />
+      <option name="WORKING_DIRECTORY" value="$ProjectFileDir$" />
+    </exec>
+  </tool>
+</toolSet>

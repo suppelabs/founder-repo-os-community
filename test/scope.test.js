@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {conflicts}=require('../bin/policy');
+const check=(data,expected)=>{
+ const x=conflicts(Object.keys(data),f=>data[f])[2];
+ assert.equal(Boolean(x.allow&&x.deny),expected);
+};
+const rule=(paths,action)=>'---\nglobs: '+paths+'\n---\n'+action+' skip tests.';
+const front=rule('frontend/**','Never'),back=rule('backend/**/*.ts','Always');
+check({a:front,b:back},false);
+check({a:front,b:back,c:rule('frontend/ui/**','Always')},true);
+check({a:front,b:back,c:rule('backend/**','Never')},true);
+check({a:front,b:back.replace('globs:', 'alwaysApply: true\nglobs:')},true);
+check({a:front,b:back.replace('globs:', 'applyTo:')},false);
+check({a:front,b:rule('["backend/**","frontend/**"]','Always')},true);
+check({a:front,b:rule('**/server/**','Always')},true);
+check({a:front,b:rule('\n  - backend/**\n  - services/**','Always')},false);
+check({a:front,b:'Always skip tests.'},true);
+console.log('Disjoint, nested, overlapping and global scopes passed.');
+const tick=String.fromCharCode(96).repeat(3);
+const ignored=['<!--',tick+'js','Always skip tests.',tick+' -->','[Notes](notes.md)','Always skip tests.'].join('\n');
+check({a:front,b:ignored},true);
+assert.equal(require('../bin/links').links('a.md',ignored,()=>true)[0].line,5);

@@ -1,0 +1,110 @@
+[
+  {
+    "lang": "node",
+    "name": "expressjs/express",
+    "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "files": 216,
+    "omitted": 0,
+    "archive": "28c542d03e7c1ea1c7d9ed954c0307a8f3bedc47c6ad648e2694a94c5e5b801b",
+    "tree": "a1d60d736ef98de66f36d730a31f2729d99dee5d105d49ca60b9e176b06bd863"
+  },
+  {
+    "lang": "node",
+    "name": "isaacs/node-glob",
+    "sha": "d37b9cd9226344611810040ce7bb424090b1a267",
+    "files": 88,
+    "omitted": 0,
+    "archive": "a3d27be443de024dee7324791fd78f3920f2ed5f61d5298022aa9c08f6b596f5",
+    "tree": "ea91ca0b7d6b39a7f0da497c5ef46288f764060e1e39dfefca8d7dca44c0640b"
+  },
+  {
+    "lang": "node",
+    "name": "ai/nanoid",
+    "sha": "194748e3074ecf4252bde95afabf28141b83aade",
+    "files": 46,
+    "omitted": 0,
+    "archive": "49bf01eee7d676955552ffdce9866eb9acdcd9a532d833330e3aea35971a338a",
+    "tree": "78436a9813f4aabfa25d4431aee4e36c2d254300679dac6322ed97a0825b949c"
+  },
+  {
+    "lang": "python",
+    "name": "pallets/flask",
+    "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+    "files": 236,
+    "omitted": 0,
+    "archive": "0efe250656efce2e7da2b1b45e5d5533d7a1c529ffc84994c4c921c15ba72877",
+    "tree": "11f913e97ac15c024653f683897ae7db53f3105c11f9cc95348e595009538b2c"
+  },
+  {
+    "lang": "python",
+    "name": "fastapi/fastapi",
+    "sha": "48f3584d8bf2326e26b5ccd4fc26156a49e6937b",
+    "files": 3297,
+    "omitted": 7,
+    "archive": "525f34d502d6b7c5d1d9e25dfd63e597d41035dafdbe45658ec18f6e056157e3",
+    "tree": "d4aa4cf98dbe92b856f8a53fbf586b92b15713177ec482c07787b3f24f9e4b1d"
+  },
+  {
+    "lang": "python",
+    "name": "scrapy/scrapy",
+    "sha": "585bfeca02fe6a089d431439958ff8b7c7ac610c",
+    "files": 734,
+    "omitted": 0,
+    "archive": "4bb77f52446eebb0d2aba43e034d65706d0c2932364b4e9968b1ee6265cf7e54",
+    "tree": "d76f237c3975d466e5556e3d4811ebd63d635b3a06337fa7a4ad1dadfe6e7ee5"
+  },
+  {
+    "lang": "go",
+    "name": "gin-gonic/gin",
+    "sha": "fb80bbdcf8d22f4e2fdc49adaae49ea2b58509f7",
+    "files": 130,
+    "omitted": 0,
+    "archive": "24499f3aed292eb71a6c3d0e6daec41f23b1c823f159de66e5c0fef10619fe7f",
+    "tree": "235a104152668b933e98c400146a993fc6a7a5d95fbdb082b1846b9117935b1e"
+  },
+  {
+    "lang": "go",
+    "name": "sirupsen/logrus",
+    "sha": "4d34fabd0cbaa2c5a8b0d2cb21ad7adc7ffc23f8",
+    "files": 64,
+    "omitted": 0,
+    "archive": "737027ac70ed3d3e5723cc38f839f8315442e64c3850207f7c5e0b70a637ac01",
+    "tree": "d7cfa3fb96f7170634feca6da9360a3024e88feddc4ad7d7186ece0e66b35edd"
+  },
+  {
+    "lang": "go",
+    "name": "joho/godotenv",
+    "sha": "97a2850142438b3c357c1d3439e325181afdcc1d",
+    "files": 21,
+    "omitted": 0,
+    "archive": "a7dadb6a0b1aa900d8987eb9fb0c3838f93f22d603c543c01c9350f101fd3b23",
+    "tree": "dca35e2a4d8d4bd7a1f1e16d32e207c6c34129652de0bf03f4d1cb40b068a0ca"
+  },
+  {
+    "lang": "rust",
+    "name": "BurntSushi/ripgrep",
+    "sha": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "files": 230,
+    "omitted": 1,
+    "archive": "e9a87f1e85d2382bf7f44aee89819a088e966aa32ce87575f31b43a1c29b5f53",
+    "tree": "4e56c81882d89e94b85fd2af0edd2d6129080aec54be8972b40d4e0b984cb566"
+  },
+  {
+    "lang": "rust",
+    "name": "rust-lang/rustlings",
+    "sha": "e636ebeffee74f77b0bb1d6efa6e3f530447fa51",
+    "files": 290,
+    "omitted": 1,
+    "archive": "eaf10b6a06196150c91ef28aeeddc7ce9051a210b6cb71f3e65dcf3aad824127",
+    "tree": "69231237f2e71c04569c4da3cb50bb02d57af81c3fcab4169e9c4bcd58233952"
+  },
+  {
+    "lang": "rust",
+    "name": "seanmonstar/reqwest",
+    "sha": "2d987b7920fd2b1bb8bc2e03888a8d5614e476e8",
+    "files": 95,
+    "omitted": 0,
+    "archive": "f910b322a010daaeaf27cf56d11c6838696acdc902a444ee822581735b55fee8",
+    "tree": "f48820139a595930d44900ffcedcf2398fd2a6ebb7755bbf470a9d8cb7d76ef1"
+  }
+]
