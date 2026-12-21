@@ -14,6 +14,10 @@ npx founder-repo-check@0.4.0 --start
 
 The first run may download [the package from npm](https://www.npmjs.com/package/founder-repo-check/v/0.4.0). The scan leaves your files unchanged and never runs your project's scripts. Once installed, the scanner works offline.
 
+[![Founder Repo Check — Try the free demo](./badge.svg)](https://www.founderrepoos.com/#free-check)
+
+[Try two misleading green checks](examples/test-results/README.md)
+
 **Want to try it without a project?** Run the built-in demo.
 
 ```sh
