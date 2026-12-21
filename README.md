@@ -24,6 +24,10 @@ npx founder-repo-check@0.4.0 --demo
 
 In the demo, `AGENTS.md` refers to a missing `smoke` script, but `package.json` only lists `test`. In your own project, check which suite the team intended. If `npm test` covers it, update the instruction, run the suite yourself and scan again. If the smoke suite is a separate check, restore its missing script.
 
+### Does the command in AGENTS.md actually exist?
+
+An agent can follow your instructions perfectly and still run zero tests. In [this two-folder example](examples/missing-smoke/README.md), compare two reports and run the actual startup test. Only one line changes. If you found it useful, a star helps others find the project.
+
 ## Read the results
 
 Run the full check with an explanation of each score deduction.
