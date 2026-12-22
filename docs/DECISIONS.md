@@ -137,3 +137,9 @@ preview, confirmation and recovery policy. Keep the demo self-contained.
 Keep configuration advice separate from scoring. Never change permissions
 during checklist generation. Use explicit chronological snapshot order.
 Prefer opt-in editor recipes over automatic configuration changes.
+
+## Proposed — voluntary completion feedback
+
+Keep the CLI offline. Offer a constant, user-opened URL after a completed
+guided review. Measure only consenting browser interactions. First and repeat
+checks are self-reported, never inferred from an installation ID.
