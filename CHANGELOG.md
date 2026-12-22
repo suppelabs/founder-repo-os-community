@@ -2,6 +2,10 @@
 
 All notable public documentation updates for this repository are recorded here.
 
+## 0.4.1
+
+The guided check offers an optional feedback link after completion. The scanner stays offline. There is no automatic browser launch or installation ID.
+
 ## 0.4.0 (candidate following public 0.3.0)
 
 - Add project-aware command checks, offline reporting, reversible policy sync and editor tooling.

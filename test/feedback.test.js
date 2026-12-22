@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {spawnSync}=require('node:child_process');
+const path=require('node:path');
+const run=(...args)=>spawnSync(process.execPath,[path.resolve(__dirname,'../bin/check.js'),'--start',...args],{encoding:'utf8'});
+const folder=path.resolve(__dirname,'../examples/missing-smoke/before');
+const normal=run(folder);
+assert.equal(normal.status,0);
+assert(!normal.stdout.includes('#check-complete'));
+const feedback=run('--feedback',folder);
+assert.equal(feedback.status,0);
+assert.equal(feedback.stdout,normal.stdout+'Optional: report a completed check or compare setup options. Nothing sent by the scanner.\nhttps://www.founderrepoos.com/#check-complete\n');
+const failed=run('--feedback',folder+'/absent');
+assert.notEqual(failed.status,0);
+assert(!failed.stdout.includes('#check-complete'));

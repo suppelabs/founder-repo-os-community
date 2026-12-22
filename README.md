@@ -9,10 +9,12 @@
 Open a terminal at the root of your project with Node.js 18+, npm and Git installed. Run this for up to three priorities.
 
 ```sh
-npx founder-repo-check@0.4.0 --start
+npx founder-repo-check@latest --start
 ```
 
-The first run may download [the package from npm](https://www.npmjs.com/package/founder-repo-check/v/0.4.0). The scan leaves your files unchanged and never runs your project's scripts. Once installed, the scanner works offline.
+The first run may download [the package from npm](https://www.npmjs.com/package/founder-repo-check). The scan leaves your files unchanged and never runs your project's scripts. Once installed, the scanner works offline.
+
+**Optional feedback (v0.4.1 preview).** The commands above use the latest published npm version. Feedback requires both v0.4.1 or later and the website update. After a successful interactive `--start` review you can open a fixed link yourself. Use `--start --feedback` to print the same link when redirecting output. The scanner never opens a browser, sends events or stores an identifier. The link includes no scan data. The website receives a normal browser request. Once the website update is available, allowing analytics enables counts of visits from this link and plan clicks. You can also report a first or repeat completion. Decline or change analytics in the footer at any time.
 
 [![Founder Repo Check — Try the free demo](./badge.svg)](https://www.founderrepoos.com/#free-check)
 
@@ -21,7 +23,7 @@ The first run may download [the package from npm](https://www.npmjs.com/package/
 **Want to try it without a project?** Run the built-in demo.
 
 ```sh
-npx founder-repo-check@0.4.0 --demo
+npx founder-repo-check@latest --demo
 ```
 
 ![AGENTS.md asks for a missing smoke script. The package defines a test script. Check its purpose before editing the guide.](assets/check.svg)
@@ -37,7 +39,7 @@ An agent can follow your instructions perfectly and still run zero tests. In [th
 Run the full check with an explanation of each score deduction.
 
 ```sh
-npx founder-repo-check@0.4.0 --explain
+npx founder-repo-check@latest --explain
 ```
 
 - **Setup coverage** shows how many of the selected setup checks pass, weighted by importance.
@@ -48,11 +50,11 @@ npx founder-repo-check@0.4.0 --explain
 
 | Goal | Command |
 | --- | --- |
-| See the full report | `npx founder-repo-check@0.4.0` |
-| Preview missing templates for Codex | `npx founder-repo-check@0.4.0 --tools=codex --plan` |
-| Preview changes to shared rules and review checklists | `npx founder-repo-check@0.4.0 --fix` |
-| Preview Amazon Q and Continue rules after setting up the shared block with `--fix` | `npx founder-repo-check@0.4.0 --sync --tools=amazonq,continue` |
-| Save an offline HTML report to a new file | `npx founder-repo-check@0.4.0 --html=review.html` |
+| See the full report | `npx founder-repo-check@latest` |
+| Preview missing templates for Codex | `npx founder-repo-check@latest --tools=codex --plan` |
+| Preview changes to shared rules and review checklists | `npx founder-repo-check@latest --fix` |
+| Preview Amazon Q and Continue rules after setting up the shared block with `--fix` | `npx founder-repo-check@latest --sync --tools=amazonq,continue` |
+| Save an offline HTML report to a new file | `npx founder-repo-check@latest --html=review.html` |
 
 Review each preview on a clean branch. To write changes, repeat the command with the confirmation flag shown in the preview. Keep existing project conventions and replace template examples with your own commands. Review reports before sharing them. They can contain project details.
 
@@ -89,7 +91,7 @@ jobs:
 
 ## Configuration and limitations
 
-Run `npx founder-repo-check@0.4.0 --help` for tool selection and output options. The score is a review aid. It cannot verify branch protection, certify security or prove that a test passed. See the [benchmark protocol](benchmark/README.md) for the scope of the comparison.
+Run `npx founder-repo-check@latest --help` for tool selection and output options. The score is a review aid. It cannot verify branch protection, certify security or prove that a test passed. See the [benchmark protocol](benchmark/README.md) for the scope of the comparison.
 
 ## Contributing and support
 
